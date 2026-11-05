@@ -1,0 +1,67 @@
+services:
+  influxdb:
+    image: influxdb:2.7
+    container_name: nature-guess-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUXDB_USERNAME:-admin}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_PASSWORD:-adminadmin}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG:-nature-guess}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET:-sensor-data}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN:-nature-guess-dev-token}
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+      - influxdb-config:/etc/influxdb2
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8086/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  seed:
+    image: influxdb:2.7
+    container_name: nature-guess-seed
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    environment:
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-nature-guess-dev-token}
+      INFLUXDB_ORG: ${INFLUXDB_ORG:-nature-guess}
+      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-sensor-data}
+    volumes:
+      - ./influxdb/sample-data.lp:/sample-data.lp:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        influx write
+        --host http://influxdb:8086
+        --org "$$INFLUXDB_ORG"
+        --bucket "$$INFLUXDB_BUCKET"
+        --token "$$INFLUXDB_TOKEN"
+        --file /sample-data.lp
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: nature-guess-grafana
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USERNAME:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-nature-guess-dev-token}
+      INFLUXDB_ORG: ${INFLUXDB_ORG:-nature-guess}
+      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-sensor-data}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  influxdb-data:
+  influxdb-config:
+  grafana-data:
