@@ -36,8 +36,8 @@ application.
 From the repository root:
 
 ```bash
-docker compose up -d
-docker compose ps
+docker compose -f deploy/docker-compose.yml up -d
+docker compose -f deploy/docker-compose.yml ps
 ```
 
 Open:
@@ -57,23 +57,23 @@ In Grafana, select **Dashboards > Nature Guess > Nature Guess - Sensor Data**.
 ### Stop or restart
 
 ```bash
-docker compose down
-docker compose up -d
+docker compose -f deploy/docker-compose.yml down
+docker compose -f deploy/docker-compose.yml up -d
 ```
 
 To also delete the local data and start from scratch:
 
 ```bash
-docker compose down -v
-docker compose up -d
+docker compose -f deploy/docker-compose.yml down -v
+docker compose -f deploy/docker-compose.yml up -d
 ```
 
 ### Main files
 
-- [`docker-compose.yml`](docker-compose.yml): InfluxDB, Grafana, and sample
+- [`deploy/docker-compose.yml`](deploy/docker-compose.yml): InfluxDB, Grafana, and sample
   data import services.
-- [`influxdb/sample-data.lp`](influxdb/sample-data.lp): simulated data.
-- [`grafana/dashboards/nature-guess.json`](grafana/dashboards/nature-guess.json):
+- [`deploy/influxdb/sample-data.lp`](deploy/influxdb/sample-data.lp): simulated data.
+- [`deploy/grafana/dashboards/nature-guess.json`](deploy/grafana/dashboards/nature-guess.json):
   dashboard definition.
 
 The real sensors should later send measurements using the `sensor_reading`
