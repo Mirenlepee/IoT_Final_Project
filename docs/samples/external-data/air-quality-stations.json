@@ -1,0 +1,89 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.61947521199466,
+          42.51824807424149
+        ]
+      },
+      "properties": {
+        "id": "83",
+        "name": "ELCIEGO",
+        "address": "C/ Gabriel Celaya, 8",
+        "location": {
+          "municipality": "Elciego",
+          "county": "Araba/Álava",
+          "municipalityId": "022",
+          "countyId": "01"
+        },
+        "_links": {
+          "self": {
+            "id": "83",
+            "name": "ELCIEGO",
+            "href": "https://api.euskadi.eus/air-quality/stations/83"
+          }
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.9633852821260223,
+          43.1440289422417
+        ]
+      },
+      "properties": {
+        "id": "55",
+        "name": "LLODIO",
+        "address": "C/ Lamuza, s/n",
+        "location": {
+          "municipality": "Laudio/Llodio",
+          "county": "Araba/Álava",
+          "municipalityId": "036",
+          "countyId": "01"
+        },
+        "_links": {
+          "self": {
+            "id": "55",
+            "name": "LLODIO",
+            "href": "https://api.euskadi.eus/air-quality/stations/55"
+          }
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -2.3937033896081683,
+          42.84901250588428
+        ]
+      },
+      "properties": {
+        "id": "76",
+        "name": "AGURAIN",
+        "address": "C/ Fueros, 11. Subcomisaría de la Ertzaintza.",
+        "location": {
+          "municipality": "Agurain/Salvatierra",
+          "county": "Araba/Álava",
+          "municipalityId": "051",
+          "countyId": "01"
+        },
+        "_links": {
+          "self": {
+            "id": "76",
+            "name": "AGURAIN",
+            "href": "https://api.euskadi.eus/air-quality/stations/76"
+          }
+        }
+      }
+    }
+  ]
+}
