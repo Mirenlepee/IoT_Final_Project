@@ -1,0 +1,25 @@
+# Python dependencies for the Raspberry Pi 5 station.
+#
+# Installed into /opt/nature-guess/venv by station/scripts/provision_pi.sh.
+# Raspberry Pi OS is "externally managed" (PEP 668), so this must never be
+# installed with the system pip: always use the virtual environment.
+#
+# The lower bounds are the versions this project is written against. After the
+# first successful install on the real Pi, run
+#     ./station/scripts/provision_pi.sh --freeze
+# to write requirements.lock.txt with the exact versions that were verified.
+
+# GPIO for the Pi 5. lgpio is the backend that actually talks to the RP1 GPIO
+# chip; the legacy RPi.GPIO library does not support the Pi 5 (issue #5).
+gpiozero>=2.0
+lgpio>=0.2.2.0
+
+# I2C: Grove Base Hat ADC (ADS1015) for the light sensor, and the temperature
+# and humidity module when it is an I2C variant (DHT20/AHT20).
+smbus2>=0.4.3
+
+# DHT11/DHT22 family over the Linux GPIO stack. Blinka provides the `board`
+# module and pulse reading that the DHT driver needs; it is the only DHT path
+# that works on a Pi 5 without RPi.GPIO.
+adafruit-blinka>=8.50.0
+adafruit-circuitpython-dht>=4.0.5
