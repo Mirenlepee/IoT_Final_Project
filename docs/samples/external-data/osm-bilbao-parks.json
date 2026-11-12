@@ -1,0 +1,680 @@
+[
+  {
+    "osm_id": "way/174088320",
+    "name": "Abandoibarra parkea",
+    "lat": 43.2681412,
+    "lon": -2.9423889
+  },
+  {
+    "osm_id": "way/418058742",
+    "name": "Arbolantxa parkea",
+    "lat": 43.2590068,
+    "lon": -2.8949203
+  },
+  {
+    "osm_id": "way/421302813",
+    "name": "Aretxabaleta parkea",
+    "lat": 43.2755858,
+    "lon": -2.9184923
+  },
+  {
+    "osm_id": "way/417323465",
+    "name": "Astillero parkea",
+    "lat": 43.2754605,
+    "lon": -2.9731015
+  },
+  {
+    "osm_id": "way/604263989",
+    "name": "Auntzetxeta Parkea",
+    "lat": 43.2573543,
+    "lon": -2.9554151
+  },
+  {
+    "osm_id": "way/386765838",
+    "name": "Azoka plaza",
+    "lat": 43.2761714,
+    "lon": -2.9754716
+  },
+  {
+    "osm_id": "way/598045492",
+    "name": "Bakea Parkea",
+    "lat": 43.2521799,
+    "lon": -2.9489648
+  },
+  {
+    "osm_id": "way/41384146",
+    "name": "Basarrate Landak parkea",
+    "lat": 43.2507817,
+    "lon": -2.9112246
+  },
+  {
+    "osm_id": "way/221395591",
+    "name": "Bentazaharra parkea",
+    "lat": 43.2601324,
+    "lon": -2.9570296
+  },
+  {
+    "osm_id": "way/374315804",
+    "name": "Berritxu Parkea",
+    "lat": 43.2544058,
+    "lon": -2.9398821
+  },
+  {
+    "osm_id": "way/419507273",
+    "name": "Bolueta parkea",
+    "lat": 43.2488693,
+    "lon": -2.9077192
+  },
+  {
+    "osm_id": "way/47713341",
+    "name": "Campa Escuelas Uribarri",
+    "lat": 43.2666885,
+    "lon": -2.9213699
+  },
+  {
+    "osm_id": "way/412757541",
+    "name": "Campas de Ibarrekolanda Parkea",
+    "lat": 43.2804958,
+    "lon": -2.9645768
+  },
+  {
+    "osm_id": "way/433249788",
+    "name": "Etxezuri Parkea",
+    "lat": 43.2721672,
+    "lon": -2.9557838
+  },
+  {
+    "osm_id": "way/604260226",
+    "name": "Ezkerribai plaza",
+    "lat": 43.2605354,
+    "lon": -2.9708298
+  },
+  {
+    "osm_id": "way/396313608",
+    "name": "Gana parkea",
+    "lat": 43.2713842,
+    "lon": -2.9727189
+  },
+  {
+    "osm_id": "way/41415866",
+    "name": "Gernika lorategia",
+    "lat": 43.2503148,
+    "lon": -2.9289205
+  },
+  {
+    "osm_id": "way/41415867",
+    "name": "Gernika lorategia",
+    "lat": 43.2490404,
+    "lon": -2.9268791
+  },
+  {
+    "osm_id": "way/174783496",
+    "name": "Guggenheim parkea",
+    "lat": 43.2689877,
+    "lon": -2.9360316
+  },
+  {
+    "osm_id": "way/448328344",
+    "name": "Harrobia Parkea",
+    "lat": 43.2454719,
+    "lon": -2.9428824
+  },
+  {
+    "osm_id": "way/98170639",
+    "name": "Ibaieder parkea",
+    "lat": 43.2436201,
+    "lon": -2.9221781
+  },
+  {
+    "osm_id": "relation/13881612",
+    "name": "Ibaigane",
+    "lat": 43.2658046,
+    "lon": -2.9305154
+  },
+  {
+    "osm_id": "way/41414966",
+    "name": "Illunbe - Montefuerte parkea",
+    "lat": 43.2356549,
+    "lon": -2.9136974
+  },
+  {
+    "osm_id": "way/41414906",
+    "name": "Jardines Emiliano de Arriaga",
+    "lat": 43.2473672,
+    "lon": -2.9283354
+  },
+  {
+    "osm_id": "way/604590170",
+    "name": "Jardines Manuel Matos",
+    "lat": 43.2510355,
+    "lon": -2.9433472
+  },
+  {
+    "osm_id": "way/163196929",
+    "name": "Jardines Misericordia",
+    "lat": 43.2647831,
+    "lon": -2.9463633
+  },
+  {
+    "osm_id": "way/604233279",
+    "name": "Jardines Pintor Zamacois",
+    "lat": 43.267133,
+    "lon": -2.919557
+  },
+  {
+    "osm_id": "way/412761326",
+    "name": "Jardines San Adrián",
+    "lat": 43.2491809,
+    "lon": -2.9342379
+  },
+  {
+    "osm_id": "way/28225494",
+    "name": "Jardines San Vicente",
+    "lat": 43.2635136,
+    "lon": -2.9285423
+  },
+  {
+    "osm_id": "way/271001072",
+    "name": "Jardines Solokoetxe",
+    "lat": 43.2559618,
+    "lon": -2.920154
+  },
+  {
+    "osm_id": "way/28225493",
+    "name": "Jardines de Albia",
+    "lat": 43.2629199,
+    "lon": -2.9282633
+  },
+  {
+    "osm_id": "way/317172127",
+    "name": "Jardines de Carmelo Larrea",
+    "lat": 43.2834037,
+    "lon": -2.9641938
+  },
+  {
+    "osm_id": "way/417918216",
+    "name": "Jardines de Leah Manning",
+    "lat": 43.2601695,
+    "lon": -2.9061714
+  },
+  {
+    "osm_id": "way/40284955",
+    "name": "Jardines de Ogoño",
+    "lat": 43.2494662,
+    "lon": -2.9134828
+  },
+  {
+    "osm_id": "way/1457489931",
+    "name": "Jardines de la Basílica de Begoña.",
+    "lat": 43.2581652,
+    "lon": -2.9137205
+  },
+  {
+    "osm_id": "way/622706901",
+    "name": "Jardín Alazne López Etxebarria",
+    "lat": 43.2732255,
+    "lon": -2.9712059
+  },
+  {
+    "osm_id": "relation/240087",
+    "name": "Jardín de Garai",
+    "lat": 43.2585552,
+    "lon": -2.9066225
+  },
+  {
+    "osm_id": "way/302249871",
+    "name": "Jardín de La Floresta",
+    "lat": 43.2471235,
+    "lon": -2.9304483
+  },
+  {
+    "osm_id": "way/1367166922",
+    "name": "Josetxu Canibe",
+    "lat": 43.2636185,
+    "lon": -2.9106568
+  },
+  {
+    "osm_id": "way/442967688",
+    "name": "Kainu Parkea",
+    "lat": 43.247416,
+    "lon": -2.9198906
+  },
+  {
+    "osm_id": "way/132660069",
+    "name": "La Fraternidad parkea",
+    "lat": 43.2566147,
+    "lon": -2.8953019
+  },
+  {
+    "osm_id": "way/41385026",
+    "name": "Larreagaburu parkea",
+    "lat": 43.2473442,
+    "lon": -2.9172489
+  },
+  {
+    "osm_id": "way/41385159",
+    "name": "Larreagaburu parkea",
+    "lat": 43.2446324,
+    "lon": -2.9177865
+  },
+  {
+    "osm_id": "way/604587407",
+    "name": "Lezeaga Parkea",
+    "lat": 43.2581299,
+    "lon": -2.9571118
+  },
+  {
+    "osm_id": "way/196087204",
+    "name": "Museo plaza",
+    "lat": 43.2658608,
+    "lon": -2.9376345
+  },
+  {
+    "osm_id": "way/376252679",
+    "name": "Parque Abasolo",
+    "lat": 43.2706943,
+    "lon": -2.9212908
+  },
+  {
+    "osm_id": "way/376596059",
+    "name": "Parque Araneko",
+    "lat": 43.27573,
+    "lon": -2.951656
+  },
+  {
+    "osm_id": "way/1469542718",
+    "name": "Parque Arangoiti",
+    "lat": 43.2735976,
+    "lon": -2.9484778
+  },
+  {
+    "osm_id": "way/185205697",
+    "name": "Parque Bidarte",
+    "lat": 43.272641,
+    "lon": -2.951951
+  },
+  {
+    "osm_id": "way/596575080",
+    "name": "Parque Buenavista",
+    "lat": 43.2731858,
+    "lon": -2.9435415
+  },
+  {
+    "osm_id": "way/412766122",
+    "name": "Parque Dolaretxe",
+    "lat": 43.2587369,
+    "lon": -2.9192058
+  },
+  {
+    "osm_id": "way/28225532",
+    "name": "Parque El Arenal",
+    "lat": 43.2607276,
+    "lon": -2.9236924
+  },
+  {
+    "osm_id": "way/659277709",
+    "name": "Parque El Repollar",
+    "lat": 43.2677244,
+    "lon": -2.9174951
+  },
+  {
+    "osm_id": "way/165888799",
+    "name": "Parque Encarnación",
+    "lat": 43.2531714,
+    "lon": -2.9197349
+  },
+  {
+    "osm_id": "way/376806075",
+    "name": "Parque Enekuri",
+    "lat": 43.2758271,
+    "lon": -2.9551811
+  },
+  {
+    "osm_id": "way/28503540",
+    "name": "Parque Etxebarria",
+    "lat": 43.2620088,
+    "lon": -2.9192213
+  },
+  {
+    "osm_id": "way/596575689",
+    "name": "Parque Etxezuri",
+    "lat": 43.269971,
+    "lon": -2.9220531
+  },
+  {
+    "osm_id": "way/39021466",
+    "name": "Parque Europa",
+    "lat": 43.2538482,
+    "lon": -2.9047895
+  },
+  {
+    "osm_id": "way/1480835849",
+    "name": "Parque Garate",
+    "lat": 43.2608,
+    "lon": -2.902427
+  },
+  {
+    "osm_id": "way/620854381",
+    "name": "Parque Jesús Galíndez",
+    "lat": 43.2608319,
+    "lon": -2.9042619
+  },
+  {
+    "osm_id": "way/118382826",
+    "name": "Parque Kobetamendia",
+    "lat": 43.2582836,
+    "lon": -2.9629746
+  },
+  {
+    "osm_id": "way/636908641",
+    "name": "Parque La Landa",
+    "lat": 43.2774696,
+    "lon": -2.9710718
+  },
+  {
+    "osm_id": "way/419249915",
+    "name": "Parque Mina del Morro",
+    "lat": 43.2491888,
+    "lon": -2.9160569
+  },
+  {
+    "osm_id": "way/162448170",
+    "name": "Parque Mirador de Artxanda",
+    "lat": 43.2745115,
+    "lon": -2.9212222
+  },
+  {
+    "osm_id": "way/41415864",
+    "name": "Parque Miribilla",
+    "lat": 43.2528937,
+    "lon": -2.9278927
+  },
+  {
+    "osm_id": "way/607046510",
+    "name": "Parque Periurbano Arraizmendi",
+    "lat": 43.2462148,
+    "lon": -2.9594528
+  },
+  {
+    "osm_id": "way/191084425",
+    "name": "Parque República de Abando",
+    "lat": 43.2679103,
+    "lon": -2.9361968
+  },
+  {
+    "osm_id": "way/191084426",
+    "name": "Parque República de Abando",
+    "lat": 43.2680811,
+    "lon": -2.9387851
+  },
+  {
+    "osm_id": "way/259802774",
+    "name": "Parque Ría",
+    "lat": 43.2670366,
+    "lon": -2.9622788
+  },
+  {
+    "osm_id": "way/387150941",
+    "name": "Parque San Antonio de Iturrigorri",
+    "lat": 43.245537,
+    "lon": -2.9455842
+  },
+  {
+    "osm_id": "way/248688329",
+    "name": "Parque San Pedro",
+    "lat": 43.2722124,
+    "lon": -2.9448191
+  },
+  {
+    "osm_id": "way/376804417",
+    "name": "Parque Santa Ana",
+    "lat": 43.2624669,
+    "lon": -2.9576
+  },
+  {
+    "osm_id": "way/563383781",
+    "name": "Parque Txinbo",
+    "lat": 43.2800565,
+    "lon": -2.9739698
+  },
+  {
+    "osm_id": "way/570787947",
+    "name": "Parque Universitario de la Facultad de Economía y Empresa",
+    "lat": 43.2725826,
+    "lon": -2.959125
+  },
+  {
+    "osm_id": "relation/17320677",
+    "name": "Parque Uretamendi",
+    "lat": 43.2485022,
+    "lon": -2.9482741
+  },
+  {
+    "osm_id": "way/376252678",
+    "name": "Parque Uribarri",
+    "lat": 43.2694015,
+    "lon": -2.9227313
+  },
+  {
+    "osm_id": "way/421305814",
+    "name": "Parque Zabalbide",
+    "lat": 43.2562615,
+    "lon": -2.9141153
+  },
+  {
+    "osm_id": "way/35098990",
+    "name": "Parque de Ametzola",
+    "lat": 43.2547216,
+    "lon": -2.9417715
+  },
+  {
+    "osm_id": "way/712659702",
+    "name": "Parque de Bilbao",
+    "lat": 3.2745186,
+    "lon": -75.7470545
+  },
+  {
+    "osm_id": "way/28192022",
+    "name": "Parque de Doña Casilda de Iturrizar",
+    "lat": 43.2657937,
+    "lon": -2.941587
+  },
+  {
+    "osm_id": "relation/17902368",
+    "name": "Parque de Eskurtze",
+    "lat": 43.2492737,
+    "lon": -2.937698
+  },
+  {
+    "osm_id": "way/46927920",
+    "name": "Parque de Sarriko",
+    "lat": 43.272643,
+    "lon": -2.9582282
+  },
+  {
+    "osm_id": "way/413679788",
+    "name": "Parque de la Ribera",
+    "lat": 43.258074,
+    "lon": -2.9267663
+  },
+  {
+    "osm_id": "way/417323423",
+    "name": "Parque de las Sietecampas",
+    "lat": 43.272673,
+    "lon": -2.9711473
+  },
+  {
+    "osm_id": "way/616371323",
+    "name": "Parque del Encuentro de Artxanda",
+    "lat": 43.2776116,
+    "lon": -2.9171439
+  },
+  {
+    "osm_id": "way/570787948",
+    "name": "Parque interno de la Facultad",
+    "lat": 43.2733378,
+    "lon": -2.9593071
+  },
+  {
+    "osm_id": "way/301696171",
+    "name": "Parque Ángela Arregui",
+    "lat": 43.2564252,
+    "lon": -2.898224
+  },
+  {
+    "osm_id": "way/412136209",
+    "name": "Paseo Campo Volantín",
+    "lat": 43.2668137,
+    "lon": -2.9276536
+  },
+  {
+    "osm_id": "way/419249922",
+    "name": "Pintor Losada parkea",
+    "lat": 43.2478799,
+    "lon": -2.9129725
+  },
+  {
+    "osm_id": "way/196087205",
+    "name": "Plaza Eduardo Chillida",
+    "lat": 43.2651362,
+    "lon": -2.9383302
+  },
+  {
+    "osm_id": "way/165462103",
+    "name": "Plaza Errekalde",
+    "lat": 43.2515212,
+    "lon": -2.9455964
+  },
+  {
+    "osm_id": "way/365613896",
+    "name": "Plaza Eugenio Olabarrieta",
+    "lat": 43.268196,
+    "lon": -2.9603523
+  },
+  {
+    "osm_id": "way/174088300",
+    "name": "Plaza Euskadi",
+    "lat": 43.2669114,
+    "lon": -2.93798
+  },
+  {
+    "osm_id": "way/607365592",
+    "name": "Plaza Federico Echevarría",
+    "lat": 43.2518357,
+    "lon": -2.9114178
+  },
+  {
+    "osm_id": "way/174482547",
+    "name": "Plaza Indautxu",
+    "lat": 43.2605783,
+    "lon": -2.9405316
+  },
+  {
+    "osm_id": "way/183190861",
+    "name": "Plaza La Salve",
+    "lat": 43.2693149,
+    "lon": -2.9300499
+  },
+  {
+    "osm_id": "way/302250759",
+    "name": "Plaza Urízar",
+    "lat": 43.253357,
+    "lon": -2.9348278
+  },
+  {
+    "osm_id": "way/312861704",
+    "name": "Plaza Zabalburu",
+    "lat": 43.2574762,
+    "lon": -2.9342594
+  },
+  {
+    "osm_id": "way/196742063",
+    "name": "Plaza Zabálburu",
+    "lat": 43.2569521,
+    "lon": -2.9343633
+  },
+  {
+    "osm_id": "way/35098989",
+    "name": "Plaza de La Casilla",
+    "lat": 43.2572848,
+    "lon": -2.9439357
+  },
+  {
+    "osm_id": "way/620640248",
+    "name": "Plaza de Larrazábal",
+    "lat": 43.2620681,
+    "lon": -2.9153699
+  },
+  {
+    "osm_id": "way/417899333",
+    "name": "Plaza de S. S. Juan XXIII",
+    "lat": 43.2586169,
+    "lon": -2.9128964
+  },
+  {
+    "osm_id": "way/891495373",
+    "name": "Plaza de San Ignacio",
+    "lat": 43.277858,
+    "lon": -2.9638019
+  },
+  {
+    "osm_id": "way/108498126",
+    "name": "Plaza de Saralegui",
+    "lat": 43.253791,
+    "lon": -2.9252719
+  },
+  {
+    "osm_id": "way/40284970",
+    "name": "Plaza de la Concordia",
+    "lat": 43.2519396,
+    "lon": -2.9132045
+  },
+  {
+    "osm_id": "way/262201764",
+    "name": "Plaza de la Grúa",
+    "lat": 43.2524624,
+    "lon": -2.9140303
+  },
+  {
+    "osm_id": "way/659278675",
+    "name": "Plazoleta monte Aldamiz",
+    "lat": 43.2681788,
+    "lon": -2.9186793
+  },
+  {
+    "osm_id": "way/373700428",
+    "name": "Plazuela Gaztedi Dantzari Taldea",
+    "lat": 43.2501975,
+    "lon": -2.9165704
+  },
+  {
+    "osm_id": "way/419262384",
+    "name": "Ribera de Bolueta parkea",
+    "lat": 43.2457921,
+    "lon": -2.9090403
+  },
+  {
+    "osm_id": "way/682204444",
+    "name": "Santa María Josefa Sancho de Guerra plaza",
+    "lat": 43.2744792,
+    "lon": -2.9613527
+  },
+  {
+    "osm_id": "way/413167898",
+    "name": "Uribarriko arranpalen parkea",
+    "lat": 43.2650534,
+    "lon": -2.9216277
+  },
+  {
+    "osm_id": "way/111741268",
+    "name": "Urrutia Enparantza",
+    "lat": 43.2569802,
+    "lon": -2.9418523
+  },
+  {
+    "osm_id": "way/386848979",
+    "name": "Zurbaranbarri parkea",
+    "lat": 43.2638009,
+    "lon": -2.9123458
+  }
+]

@@ -1,0 +1,149 @@
+[
+  {
+    "date": "2026-11-12T12:00:00Z",
+    "station": [
+      {
+        "id": "60",
+        "name": "MAZARREDO",
+        "airQualityStation": "Muy buena",
+        "measurements": [
+          {
+            "name": "Benceno",
+            "value": 0.05,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "CO",
+            "value": 0.13,
+            "unit": "mg/m3"
+          },
+          {
+            "name": "CO 8h",
+            "value": 0.15,
+            "unit": "mg/m3"
+          },
+          {
+            "name": "Etilbenceno",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "NO",
+            "value": 1.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "NO2",
+            "value": 9.0,
+            "unit": "µg/m3",
+            "airquality": "Muy buena"
+          },
+          {
+            "name": "NOX",
+            "value": 10.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "Ortoxileno",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "PM10",
+            "value": 5.0,
+            "unit": "µg/m3",
+            "airquality": "Muy buena"
+          },
+          {
+            "name": "PM2,5",
+            "value": 2.0,
+            "unit": "µg/m3",
+            "airquality": "Muy buena"
+          },
+          {
+            "name": "SO2",
+            "value": 5.0,
+            "unit": "µg/m3",
+            "airquality": "Muy buena"
+          },
+          {
+            "name": "Tolueno",
+            "value": 0.66,
+            "unit": "µg/m3"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2026-11-12T23:00:00Z",
+    "station": [
+      {
+        "id": "60",
+        "name": "MAZARREDO",
+        "measurements": [
+          {
+            "name": "Benceno",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "CO",
+            "value": 0.0,
+            "unit": "mg/m3"
+          },
+          {
+            "name": "CO 8h",
+            "value": 0.0,
+            "unit": "mg/m3"
+          },
+          {
+            "name": "Etilbenceno",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "NO",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "NO2",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "NOX",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "Ortoxileno",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "PM10",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "PM2,5",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "SO2",
+            "value": 0.0,
+            "unit": "µg/m3"
+          },
+          {
+            "name": "Tolueno",
+            "value": 0.0,
+            "unit": "µg/m3"
+          }
+        ]
+      }
+    ]
+  }
+]
