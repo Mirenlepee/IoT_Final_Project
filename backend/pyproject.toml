@@ -1,0 +1,10 @@
+[project]
+name = "nature-guess-backend"
+version = "0.1.0"
+description = "REST API, game logic and data access of Geo-Adventure Nature Guess"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+# Run from backend/: makes the `game` package importable from the tests.
+pythonpath = ["."]
+testpaths = ["tests"]
