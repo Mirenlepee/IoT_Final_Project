@@ -15,3 +15,6 @@ ruff==0.17.6
 fastapi==0.163.1
 pydantic-settings==2.16.3
 httpx==0.28.1
+# Readings endpoints (backend/app, #26): the InfluxDB client. The tests use a fake
+# store; the ones against a real InfluxDB run only with NG_TEST_INFLUXDB_URL.
+influxdb-client==1.50.0

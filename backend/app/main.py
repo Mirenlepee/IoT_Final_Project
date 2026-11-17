@@ -16,7 +16,8 @@ from app import __version__
 from app.config import Settings, get_settings
 from app.errors import ErrorResponse, install_error_handlers
 from app.logging_setup import configure_logging, install_request_logging
-from app.routers import health
+from app.readings_store import InfluxReadingsStore, ReadingsStore
+from app.routers import health, readings
 from storage import GameRepository, connect
 
 DESCRIPTION = """
@@ -30,11 +31,13 @@ in the `X-Request-ID` response header.
 
 TAGS = [
     {"name": "health", "description": "Is the API up, and can it reach its dependencies?"},
-    # DEPENDENCY(#26, #27): add the "readings" and "game" tags with their routers.
+    {"name": "readings", "description": "Station telemetry from InfluxDB and the walk conditions"},
+    # DEPENDENCY(#27): add the "game" tag with its router.
 ]
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, readings_store: ReadingsStore | None = None) -> FastAPI:
+    """Build the app. Tests pass their own settings and a fake ``readings_store``."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
@@ -43,9 +46,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # One SQLite connection for the whole process (WAL mode, see storage/db.py).
         app.state.db = connect(settings.game_db_path)
         app.state.repo = GameRepository(app.state.db)
+        # The InfluxDB client connects lazily: the API starts even if InfluxDB is down.
+        app.state.readings = readings_store or InfluxReadingsStore(
+            settings.influxdb_url, settings.influxdb_token, settings.influxdb_org, settings.influxdb_bucket
+        )
         try:
             yield
         finally:
+            app.state.readings.close()
             app.state.db.close()
 
     app = FastAPI(
@@ -70,8 +78,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
 
     app.include_router(health.router)
-    # DEPENDENCY(#26, #27): app.include_router(readings.router, prefix="/api")
-    #                       app.include_router(game.router, prefix="/api")
+    app.include_router(readings.router, prefix="/api")
+    app.include_router(readings.conditions_router, prefix="/api")
+    # DEPENDENCY(#27): app.include_router(game.router, prefix="/api")
     # The web UI (#28) at "/". Mounted last, so /api, /docs and /health win.
     if settings.frontend_dir and Path(settings.frontend_dir, "index.html").exists():
         app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")

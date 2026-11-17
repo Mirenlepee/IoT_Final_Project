@@ -27,6 +27,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.readings_store import ReadingsUnavailable
 from game import InvalidGuessError
 from storage import InvalidStateError, NotFoundError
 
@@ -114,6 +115,12 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(InvalidGuessError)
     async def invalid_guess(request: Request, exc: InvalidGuessError):
         return error_response(request, 422, str(exc), code="invalid_guess")
+
+    @app.exception_handler(ReadingsUnavailable)
+    async def readings_unavailable(request: Request, exc: ReadingsUnavailable):
+        # The game keeps working without InfluxDB; only the readings endpoints fail.
+        return error_response(request, 503, "the readings database (InfluxDB) is not available",
+                              code="readings_unavailable")
 
     @app.exception_handler(Exception)
     async def unexpected(request: Request, exc: Exception):

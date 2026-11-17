@@ -7,7 +7,7 @@ and the SQLite data-access layer for players, spots, rounds and scores.
 |--------|----------|-------|
 | [`app/`](app/) | FastAPI application: config, error format, logging, routers | #25 |
 | [`game/`](game/) | Pure game logic | #23 |
-| `conditions/` | Walk conditions verdict (good / fair / poor). *Arrives with the #21 branch* | #21 |
+| [`conditions/`](conditions/) | Walk conditions verdict (good / fair / poor) | #21 |
 | [`storage/`](storage/) | SQLite schema, migrations, repository, backups | #24 |
 | [`scripts/`](scripts/) | One-off scripts (external data spike) | #30 |
 | [`tests/`](tests/) | pytest suite | — |
@@ -52,8 +52,46 @@ Then open `http://<pi-address>:8000/` from a phone (the game) or
 
 Read from environment variables and the repository's `.env` (documented in
 [`.env.example`](../.env.example)): `API_HOST`, `API_PORT`, `LOG_LEVEL`,
-`CORS_ORIGINS` (JSON list), `GAME_DB_PATH`, `INFLUXDB_URL`, `MQTT_HOST`,
-`MQTT_PORT` (shared with the station daemon), `FRONTEND_DIR`.
+`CORS_ORIGINS` (JSON list), `GAME_DB_PATH`, `INFLUXDB_URL`, `INFLUXDB_TOKEN`, `INFLUXDB_ORG`,
+`INFLUXDB_BUCKET`, `MQTT_HOST`, `MQTT_PORT` (shared with the station daemon), `FRONTEND_DIR`,
+`STATION_ID`, `READINGS_LATEST_WINDOW_H`, `READINGS_STALE_AFTER_S`.
+
+### Readings endpoints (#26)
+
+Telemetry from InfluxDB. All times are UTC ISO 8601; every value has its unit.
+Examples of each response are in `/docs`.
+
+| Endpoint | Returns |
+|----------|---------|
+| `GET /api/readings/latest` | Newest value of each sensor in the last 24 h, with unit, time and `stale` (older than 5 min). 404 if the station sent nothing |
+| `GET /api/readings?from=&to=&sensor=&every=&limit=` | History in `[from, to)`, oldest first. Defaults: last 24 h, all sensors, raw points. `sensor` can be repeated; `every` (`1m` … `1d`) averages per window; at most 31 days and 1000 points per page, with `next` pointing to the following page |
+| `GET /api/conditions` | Walk verdict (docs/conditions.md) from the latest fresh values, with reasons and the readings used |
+
+All three take an optional `station` (default `STATION_ID`) and answer 503
+`readings_unavailable` when InfluxDB is down; the game endpoints keep working.
+
+**With simulated data, in development** — the whole real pipeline (daemon #17
+→ Mosquitto → Telegraf #18 → InfluxDB) with simulated sensors, from the
+repository root:
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d                     # Mosquitto, Telegraf, InfluxDB, Grafana
+pip install -r station/requirements-dev.txt                           # or just: pip install paho-mqtt
+python -m station.daemon.mqtt_daemon --mode simulated                 # a reading every 10 s
+```
+
+To fill InfluxDB with a day of history at once (for the charts), without the
+daemon: `python backend/scripts/seed_simulated_readings.py` (`--live` keeps writing).
+
+> **Windows:** if `docker compose up` fails with *"ports are not available …
+> 8086"*, Hyper-V has reserved that port (`netsh int ipv4 show
+> excludedportrange protocol=tcp`). Publish InfluxDB on another port with a
+> local override file (`ports: !override ["18086:8086"]`) and set
+> `INFLUXDB_URL=http://localhost:18086`.
+
+The integration tests against a real InfluxDB run only when
+`NG_TEST_INFLUXDB_URL` is set:
+`NG_TEST_INFLUXDB_URL=http://localhost:8086 pytest tests/test_readings_influx.py`.
 
 ### Errors
 
@@ -75,6 +113,7 @@ header and in the server log line of the request.
 | 422 | `validation_error` | Invalid request body or parameters; `details.field` is the first invalid field, `details.errors` lists all |
 | 422 | `invalid_guess` | Guess out of range or not on the step (game design) |
 | 500 | `internal_error` | Unexpected error; the traceback is only in the log |
+| 503 | `readings_unavailable` | InfluxDB is down (readings endpoints only) |
 | 503 | — | `/health` when the game database is down |
 
 ### Pending dependencies
@@ -83,8 +122,8 @@ Search the code for `DEPENDENCY(#` to find each hook point.
 
 | Issue | What is missing | Hook point |
 |-------|-----------------|------------|
-| **#26** Readings API | Latest, history and conditions endpoints | New `app/routers/readings.py`, registered in `app/main.py` → `create_app` under `/api` |
-| **#27** Game API | Players, sessions, guesses, leaderboard endpoints | New `app/routers/game.py` (use `app.state.repo`), registered the same way |
+| **#27** Game API | Sessions, guesses, leaderboard endpoints (docs/api-contract.md) | New `app/routers/game.py` (use `app.state.repo`), registered in `app/main.py` → `create_app` under `/api` |
+| **#37** External data | `/api/conditions` does not use air quality or UV yet | `app/routers/readings.py` → `conditions()` |
 | **#40** systemd | Starting the API at boot on the Pi | A unit running the uvicorn command above |
 | **#43** API docs | Committed copy of the OpenAPI document, kept up to date in CI | `app/export_openapi.py` |
 
