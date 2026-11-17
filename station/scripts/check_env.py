@@ -396,7 +396,7 @@ def main(argv: list[str] | None = None) -> int:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--light-channel", type=int, default=0, help="ADC channel of the light sensor, 0-3 (default: 0)")
-    parser.add_argument("--dht-pin", type=int, default=5, help="GPIO of the temperature/humidity sensor (default: 5)")
+    parser.add_argument("--dht-pin", type=int, default=22, help="GPIO of the temperature/humidity sensor (default: 22, port D22)")
     parser.add_argument("--ultrasonic-pin", type=int, default=16, help="GPIO of the ultrasonic SIG pin (default: 16)")
     parser.add_argument("--strict", action="store_true", help="treat sensor warnings as failures")
     args = parser.parse_args(argv)
