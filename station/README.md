@@ -34,7 +34,7 @@ cd IoT_Final_Project
 
 | Module | Base Hat port | Interface | Address / pin |
 |---|---|---|---|
-| Grove Light Sensor v1.2 | `A0` | I2C via the HAT's ADS1015 | `0x04`, ADC channel 0 |
+| Grove Light Sensor v1.2 | `A0` | I2C via the HAT's STM32 ADC | `0x04`, ADC channel 0 |
 | Grove Temperature & Humidity Sensor v1.2 | `D5` | 1-wire | GPIO 5 |
 | Grove Ultrasonic Ranger | `D16` | 1-wire | GPIO 16 |
 

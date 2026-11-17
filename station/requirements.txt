@@ -14,7 +14,7 @@
 gpiozero>=2.0
 lgpio>=0.2.2.0
 
-# I2C: Grove Base Hat ADC (ADS1015) for the light sensor, and the temperature
+# I2C: Grove Base Hat ADC controller (STM32/MM32) for the light sensor, and the temperature
 # and humidity module when it is an I2C variant (DHT20/AHT20).
 smbus2>=0.4.3
 

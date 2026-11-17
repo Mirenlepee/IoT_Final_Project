@@ -85,9 +85,10 @@ i2cdetect -y 1
 70: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
 ```
 
-The `04` in the first row is the Grove Base Hat's ADS1015, the ADC the light
-sensor is read through. No `04` after enabling I2C and rebooting means the HAT
-is not seated properly — reseat it before going further.
+The `04` in the first row is the Grove Base Hat's STM32 ADC controller, which
+the light sensor is read through. Some HATs use an MM32 and answer at `08`
+instead. Neither address after enabling I2C and rebooting means the HAT is not
+seated properly — reseat it before going further.
 
 ## 3. Network
 
@@ -139,15 +140,15 @@ git add station/requirements.lock.txt
 
 | Module | Base Hat port | Bus | Address / GPIO |
 |---|---|---|---|
-| Light Sensor v1.2 | `A0` | I2C via the HAT's ADS1015 | `0x04`, ADC channel 0 |
+| Light Sensor v1.2 | `A0` | I2C via the HAT's STM32 ADC | `0x04`, ADC channel 0 |
 | Temperature & Humidity v1.2 | `D5` | 1-wire | GPIO 5 |
 | Ultrasonic Ranger | `D16` | 1-wire | GPIO 16 |
 
 Notes:
 
-- The `A` ports are not GPIO pins: they go to the ADS1015 ADC on the HAT, which
-  is why the light sensor needs no address of its own. The channel number in
-  software is the port number (`A0` → channel `0`).
+- The `A` ports are not GPIO pins: they go to the ADC controller on the HAT,
+  which is why the light sensor needs no address of its own. The channel number
+  in software is the port number (`A0` → channel `0`).
 - The `D` ports are the Pi's GPIO header. Grove's silkscreen number is the
   Broadcom GPIO number here, which is the same number the scripts expect.
 - Leave `D18` and `D22` free for the LED and the buzzer of #10.
@@ -175,14 +176,15 @@ Nature Guess - Raspberry Pi environment check (issue #5)
 [ ok ] python: 3.11.2 (/opt/nature-guess/venv)
 [ ok ] I2C bus: /dev/i2c-1
 [ ok ] I2C devices: 0x04
-         - 0x04 Grove Base Hat ADC (ADS1015)
-[ ok ] light sensor (A0): raw 412, 415, 410 of 2047
+         - 0x04 Grove Base Hat ADC (STM32F030F4)
+[ ok ] Grove Base Hat: Grove Base Hat for Raspberry Pi at 0x04 (PID 0x0004, firmware 2)
+[ ok ] light sensor (A0): raw 812, 815, 810 of 4095, 1310 mV, 39.8 % of supply
 [ ok ] GPIO chip: gpiochip0 opened through lgpio
 [ ok ] gpiozero pin factory: LGPIOFactory
 [ ok ] temperature & humidity sensor: 19.4 C, 61.0 %RH on GPIO5 (attempt 1)
 [ ok ] ultrasonic sensor: on GPIO16: 176 cm, 175 cm, 176 cm
 
-summary: 12 ok, 0 warnings, 0 failed
+summary: 13 ok, 0 warnings, 0 failed
 Ready. Per-sensor wiring and calibration are tracked in #7, #8 and #9.
 ```
 
@@ -204,7 +206,7 @@ most of the choices here:
 | `RPi.GPIO` | No | No |
 | `grove.py` (Seeed examples) | No — imports `RPi.GPIO` | No |
 | `gpiozero` + `lgpio` | Yes | Yes, for GPIO, LED, buzzer and the ultrasonic |
-| `smbus2` | Yes | Yes, for the ADS1015 and any I2C sensor |
+| `smbus2` | Yes | Yes, for the Base Hat ADC controller and any I2C sensor |
 | `adafruit-blinka` + `adafruit-circuitpython-dht` | Yes | Yes, for the DHT11 |
 | `pigpio` | No (unmaintained for Pi 5) | No |
 
@@ -223,7 +225,7 @@ with an I2C module (DHT20, SHT31, AHT20) removes the timing problem entirely.
 | Symptom | Cause and fix |
 |---|---|
 | `i2cdetect` shows nothing | I2C disabled (section 2) or HAT not fully seated. Check `/boot/firmware/config.txt` for `dtparam=i2c_arm=on` |
-| `i2cdetect` shows devices but not `0x04` | The Grove Base Hat is not the board you plugged in; the ADC is on the HAT, not the Pi |
+| `i2cdetect` shows devices but neither `0x04` nor `0x08` | The Grove Base Hat is not the board you plugged in; the ADC is on the HAT, not the Pi |
 | `PermissionError: /dev/i2c-1` | User not in the `i2c` group: `sudo usermod -aG i2c station`, then log out and back in |
 | `cannot open gpiochip0` | Same, for the `gpio` group |
 | `error: externally-managed-environment` | `pip install` was run outside the venv (PEP 668). Use `/opt/nature-guess/venv/bin/python -m pip ...` |

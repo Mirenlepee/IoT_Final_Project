@@ -28,17 +28,33 @@ import time
 from pathlib import Path
 
 I2C_BUS = 1
-ADS1015_ADDRESS = 0x04
-ADS1015_CONVERSION = 0x00
-ADS1015_CONFIG = 0x01
+
+# The Grove Base Hat is NOT an ADS1015. It carries an STM32F030F4 (newer boards
+# use an MM32F031) that exposes its ADC through a small register interface:
+#   write_byte(address, register) -> read_word_data(address, register)
+# See the Seeed wiki page for Grove_Base_Hat_for_Raspberry_Pi and grove/adc.py.
+BASE_HAT_ADDRESSES = (0x04, 0x08)  # STM32 and MM32 variants of the HAT
+REG_PID = 0x00                     # product id: 0x0004 Pi, 0x0005 Pi Zero
+REG_FIRMWARE = 0x02
+REG_ADC_RAW = 0x10                 # + channel: 12-bit raw value (0..4095)
+REG_ADC_MV = 0x20                  # + channel: input voltage in mV
+REG_SUPPLY_MV = 0x29               # Grove supply voltage in mV
+REG_ADC_RATIO = 0x30               # + channel: input/supply ratio in 0.1 % steps
+
+PID_NAMES = {
+    0x0004: "Grove Base Hat for Raspberry Pi",
+    0x0005: "Grove Base Hat for Raspberry Pi Zero",
+}
 
 # Addresses the Grove ecosystem is likely to put on the bus, so the report can
 # name a device instead of just printing a number.
 KNOWN_DEVICES = {
-    0x04: "Grove Base Hat ADC (ADS1015)",
+    0x04: "Grove Base Hat ADC (STM32F030F4)",
+    0x08: "Grove Base Hat ADC (MM32F031)",
+    0x27: "I2C LCD (PCF8574 backpack)",
     0x29: "Grove Digital Light Sensor (TSL2561)",
     0x38: "temperature & humidity sensor (AHT20/DHT20)",
-    0x3E: "Grove LCD (PCF8574)",
+    0x3E: "Grove LCD (Seeed 16x2)",
     0x62: "Grove RGB LCD",
     0x76: "BME280/BME680",
 }
@@ -178,19 +194,55 @@ def check_i2c_bus(report: Report) -> set[int] | None:
     return found
 
 
-def read_ads1015(bus, channel: int, address: int = ADS1015_ADDRESS) -> int:
-    """Single-shot conversion of one ADS1015 channel (AIN0-AIN3 vs GND)."""
-    mux = 0b100 | (channel & 0b11)
-    # start | mux | PGA +-4.096 V | single shot | 1600 SPS | comparator off
-    config = 0x8000 | (mux << 12) | (0b001 << 9) | 0x0100 | (0b100 << 5) | 0b11
-    bus.write_i2c_block_data(address, ADS1015_CONFIG, [(config >> 8) & 0xFF, config & 0xFF])
-    time.sleep(0.005)
-    raw = bus.read_i2c_block_data(address, ADS1015_CONVERSION, 2)
-    value = ((raw[0] << 8) | raw[1]) >> 4
-    return value - 0x1000 if value & 0x0800 else value
+def read_register(bus, address: int, register: int) -> int:
+    """Read a 16-bit register from the Base Hat's STM32/MM32 controller."""
+    bus.write_byte(address, register)
+    return bus.read_word_data(address, register)
 
 
-def check_light_sensor(report: Report, channel: int) -> None:
+def check_base_hat(report: Report, found: set[int]) -> int | None:
+    """Identify the Base Hat on the bus and return its I2C address."""
+    try:
+        from smbus2 import SMBus
+    except ImportError:
+        report.add(FAIL, "Grove Base Hat", "smbus2 is not installed - run station/scripts/provision_pi.sh")
+        return None
+
+    for address in BASE_HAT_ADDRESSES:
+        if address not in found:
+            continue
+        try:
+            with SMBus(I2C_BUS) as bus:
+                pid = read_register(bus, address, REG_PID)
+                firmware = read_register(bus, address, REG_FIRMWARE)
+        except OSError:
+            continue
+        name = PID_NAMES.get(pid)
+        if name:
+            report.add(
+                OK,
+                "Grove Base Hat",
+                f"{name} at 0x{address:02x} (PID 0x{pid:04x}, firmware {firmware})",
+            )
+            return address
+
+    report.add(
+        FAIL,
+        "Grove Base Hat",
+        f"no known product ID at {' or '.join(f'0x{addr:02x}' for addr in BASE_HAT_ADDRESSES)}",
+    )
+    return None
+
+
+def read_adc(bus, address: int, channel: int) -> tuple[int, int, float]:
+    """Return (raw 0..4095, mV, percent of supply) for one Base Hat ADC channel."""
+    raw = read_register(bus, address, REG_ADC_RAW + channel)
+    millivolts = read_register(bus, address, REG_ADC_MV + channel)
+    ratio = read_register(bus, address, REG_ADC_RATIO + channel) / 10.0
+    return raw, millivolts, ratio
+
+
+def check_light_sensor(report: Report, channel: int, address: int) -> None:
     try:
         from smbus2 import SMBus
     except ImportError:
@@ -199,14 +251,19 @@ def check_light_sensor(report: Report, channel: int) -> None:
 
     try:
         with SMBus(I2C_BUS) as bus:
-            readings = [read_ads1015(bus, channel) for _ in range(3)]
+            readings = [read_adc(bus, address, channel) for _ in range(3)]
     except OSError as exc:
-        report.add(FAIL, f"light sensor (A{channel})", f"ADS1015 read failed: {exc}")
+        report.add(FAIL, f"light sensor (A{channel})", f"Base Hat ADC read failed: {exc}")
         return
 
-    values = ", ".join(str(value) for value in readings)
-    report.add(OK, f"light sensor (A{channel})", f"raw {values} of 2047")
-    if max(readings) < 20:
+    raws = ", ".join(str(raw) for raw, _, _ in readings)
+    millivolts, ratio = readings[-1][1], readings[-1][2]
+    report.add(
+        OK,
+        f"light sensor (A{channel})",
+        f"raw {raws} of 4095, {millivolts} mV, {ratio:.1f} % of supply",
+    )
+    if max(mv for _, mv, _ in readings) < 10:
         report.add(
             WARN,
             f"light sensor (A{channel})",
@@ -352,14 +409,9 @@ def main(argv: list[str] | None = None) -> int:
     check_host(report)
     found = check_i2c_bus(report)
 
-    if found and ADS1015_ADDRESS in found:
-        check_light_sensor(report, args.light_channel)
-    elif found:
-        report.add(
-            FAIL,
-            "light sensor",
-            "ADS1015 not found at 0x04 - the Grove Base Hat is what provides the analogue inputs",
-        )
+    hat_address = check_base_hat(report, found) if found else None
+    if hat_address is not None:
+        check_light_sensor(report, args.light_channel, hat_address)
 
     check_gpio(report)
     check_dht_sensor(report, args.dht_pin)
