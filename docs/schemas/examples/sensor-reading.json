@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "station_id": "station-01",
+  "spot_id": "dona-casilda",
+  "ts": "2026-11-17T09:15:00.000Z",
+  "seq": 1842,
+  "simulated": false,
+  "values": {
+    "temperature": 14.6,
+    "humidity": 81.0,
+    "light": 5230.0,
+    "distance": null
+  },
+  "status": {
+    "temperature": "ok",
+    "humidity": "ok",
+    "light": "ok",
+    "distance": "out_of_range"
+  }
+}

@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Mirenlepee/IoT_Final_Project/docs/schemas/sensor-reading.schema.json",
+  "title": "Nature Guess sensor reading",
+  "description": "One reading of all the station sensors, published on nature-guess/v1/{station_id}/telemetry and returned by the measure command. Units are fixed: °C, % RH, lux, cm. See docs/architecture.md (#13).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "v",
+    "station_id",
+    "spot_id",
+    "ts",
+    "seq",
+    "simulated",
+    "values",
+    "status"
+  ],
+  "properties": {
+    "v": {
+      "description": "Schema version. Increased only on a breaking change, together with the /v1/ in the MQTT topics.",
+      "const": 1
+    },
+    "station_id": {
+      "description": "Station that took the reading; also the {station_id} of the topic.",
+      "$ref": "#/$defs/slug"
+    },
+    "spot_id": {
+      "description": "Spot where the station is installed (id of the spots table in SQLite).",
+      "$ref": "#/$defs/slug"
+    },
+    "ts": {
+      "description": "Time of the reading in UTC, ISO 8601 with milliseconds, e.g. 2026-11-17T09:15:00.000Z.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "seq": {
+      "description": "Counter increased by the daemon on every reading; restarts at 0 when the daemon restarts. Lets consumers spot lost messages.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "simulated": {
+      "description": "true when the reading comes from the simulated mode (#14), not from real hardware.",
+      "type": "boolean"
+    },
+    "values": {
+      "description": "Median of the samples taken for this reading. null when the sensor gave no valid value (the matching status says why).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "temperature",
+        "humidity",
+        "light",
+        "distance"
+      ],
+      "properties": {
+        "temperature": {
+          "description": "Air temperature, °C.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -40,
+          "maximum": 80
+        },
+        "humidity": {
+          "description": "Relative humidity, %.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "light": {
+          "description": "Illuminance, lux (calibrated in #7).",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "distance": {
+          "description": "Distance to the nearest object in front of the ranger, cm.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "status": {
+      "description": "Validation result of each sensor (#14). A value is non-null only when its status is ok.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "temperature",
+        "humidity",
+        "light",
+        "distance"
+      ],
+      "properties": {
+        "temperature": {
+          "$ref": "#/$defs/sensorStatus"
+        },
+        "humidity": {
+          "$ref": "#/$defs/sensorStatus"
+        },
+        "light": {
+          "$ref": "#/$defs/sensorStatus"
+        },
+        "distance": {
+          "$ref": "#/$defs/sensorStatus"
+        }
+      }
+    },
+    "request_id": {
+      "description": "Only in replies to a measure command: the request_id of the command being answered.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    }
+  },
+  "allOf": [
+    {
+      "description": "temperature: a value is non-null if and only if its status is ok.",
+      "if": {
+        "properties": {
+          "status": {
+            "properties": {
+              "temperature": {
+                "const": "ok"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "properties": {
+              "temperature": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "values": {
+            "properties": {
+              "temperature": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "humidity: a value is non-null if and only if its status is ok.",
+      "if": {
+        "properties": {
+          "status": {
+            "properties": {
+              "humidity": {
+                "const": "ok"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "properties": {
+              "humidity": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "values": {
+            "properties": {
+              "humidity": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "light: a value is non-null if and only if its status is ok.",
+      "if": {
+        "properties": {
+          "status": {
+            "properties": {
+              "light": {
+                "const": "ok"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "properties": {
+              "light": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "values": {
+            "properties": {
+              "light": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "distance: a value is non-null if and only if its status is ok.",
+      "if": {
+        "properties": {
+          "status": {
+            "properties": {
+              "distance": {
+                "const": "ok"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "properties": {
+              "distance": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "values": {
+            "properties": {
+              "distance": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 40
+    },
+    "sensorStatus": {
+      "description": "ok: valid value. out_of_range: outside the sensor's physical range. error: the driver failed (timeout, checksum, I2C error). unavailable: sensor not connected or disabled.",
+      "enum": [
+        "ok",
+        "out_of_range",
+        "error",
+        "unavailable"
+      ]
+    }
+  }
+}
