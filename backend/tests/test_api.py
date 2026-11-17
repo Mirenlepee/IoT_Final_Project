@@ -1,0 +1,211 @@
+"""Tests of the API skeleton (#25): health, error format, CORS, logging, OpenAPI."""
+
+import json
+import logging
+
+import pytest
+from fastapi import APIRouter
+from fastapi.testclient import TestClient
+from pydantic import BaseModel
+
+from app.config import Settings
+from app.export_openapi import openapi_json
+from app.main import create_app
+from game import InvalidGuessError
+from storage import InvalidStateError, NotFoundError
+
+UI_ORIGIN = "http://localhost:5500"
+
+
+def make_settings(tmp_path, **overrides):
+    values = {
+        "game_db_path": str(tmp_path / "game.db"),
+        "influxdb_url": "",  # not configured: tests never depend on a running InfluxDB
+        "cors_origins": [UI_ORIGIN],
+        "log_level": "INFO",
+    }
+    return Settings(_env_file=None, **{**values, **overrides})
+
+
+def add_test_routes(app):
+    """Routes that raise each kind of error, to test the common format."""
+    router = APIRouter()
+
+    class Body(BaseModel):
+        nickname: str
+        difficulty: int
+
+    @router.post("/_test/validate")
+    def validate(body: Body):
+        return body
+
+    @router.get("/_test/not-found")
+    def not_found():
+        raise NotFoundError("session 42")
+
+    @router.get("/_test/conflict")
+    def conflict():
+        raise InvalidStateError("session 42 is finished")
+
+    @router.get("/_test/guess")
+    def guess():
+        raise InvalidGuessError("temperature: the guess must be between -20 and 50")
+
+    @router.get("/_test/boom")
+    def boom():
+        raise RuntimeError("secret internal detail")
+
+    app.include_router(router)
+
+
+@pytest.fixture
+def client(tmp_path):
+    app = create_app(make_settings(tmp_path))
+    add_test_routes(app)
+    with TestClient(app, raise_server_exceptions=False) as test_client:
+        yield test_client
+
+
+# --- /health ------------------------------------------------------------------------------
+
+
+def test_health_ok(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["version"] == "0.1.0"
+    assert body["checks"]["database"] == {"status": "ok", "detail": "schema version 1"}
+    assert body["checks"]["influxdb"]["status"] == "not_configured"
+    assert body["checks"]["mqtt"]["status"] == "not_configured"
+
+
+def test_health_degraded_when_influxdb_is_down(tmp_path):
+    settings = make_settings(tmp_path, influxdb_url="http://127.0.0.1:9")  # nothing listens there
+    with TestClient(create_app(settings)) as test_client:
+        response = test_client.get("/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "degraded"
+    assert response.json()["checks"]["influxdb"]["status"] == "down"
+
+
+def test_health_down_when_the_database_fails(client):
+    client.app.state.db.close()  # simulate a broken database
+    response = client.get("/health")
+    assert response.status_code == 503
+    assert response.json()["status"] == "down"
+    assert response.json()["checks"]["database"]["status"] == "down"
+
+
+def test_database_file_is_created_and_migrated(tmp_path):
+    with TestClient(create_app(make_settings(tmp_path))):
+        pass
+    assert (tmp_path / "game.db").exists()
+
+
+# --- Common error format ----------------------------------------------------------------------
+
+
+def assert_error(response, status, code):
+    assert response.status_code == status
+    error = response.json()["error"]
+    assert set(error) == {"code", "message", "details", "request_id"}
+    assert error["code"] == code
+    assert error["request_id"]
+    return error
+
+
+def test_unknown_route_is_404_in_the_common_format(client):
+    assert_error(client.get("/nope"), 404, "not_found")
+
+
+def test_wrong_method_is_405(client):
+    assert_error(client.delete("/health"), 405, "method_not_allowed")
+
+
+def test_validation_error_lists_the_fields(client):
+    error = assert_error(client.post("/_test/validate", json={"difficulty": "hard"}), 422, "validation_error")
+    fields = {d["field"] for d in error["details"]}
+    assert fields == {"nickname", "difficulty"}
+
+
+def test_domain_errors_are_mapped(client):
+    assert_error(client.get("/_test/not-found"), 404, "not_found")
+    assert_error(client.get("/_test/conflict"), 409, "conflict")
+    error = assert_error(client.get("/_test/guess"), 422, "invalid_guess")
+    assert "between -20 and 50" in error["message"]
+
+
+def test_unexpected_error_hides_internals(client, caplog):
+    with caplog.at_level(logging.ERROR, logger="api.errors"):
+        error = assert_error(client.get("/_test/boom"), 500, "internal_error")
+    assert "secret" not in error["message"]
+    assert "secret internal detail" in caplog.text  # but it is in the log
+
+
+# --- Request id and logging ------------------------------------------------------------------------
+
+
+def test_request_id_is_returned_and_reused(client):
+    generated = client.get("/health").headers["X-Request-ID"]
+    assert generated
+    assert client.get("/health", headers={"X-Request-ID": "abc123"}).headers["X-Request-ID"] == "abc123"
+    error = client.get("/nope", headers={"X-Request-ID": "xyz789"}).json()["error"]
+    assert error["request_id"] == "xyz789"
+
+
+def test_every_request_is_logged(client, caplog):
+    with caplog.at_level(logging.INFO, logger="api.requests"):
+        client.get("/health", headers={"X-Request-ID": "log-me"})
+        client.get("/nope")
+    lines = [r.getMessage() for r in caplog.records if r.name == "api.requests"]
+    assert lines[0].startswith("GET /health -> 200 (")
+    assert lines[0].endswith("[log-me]")
+    assert lines[1].startswith("GET /nope -> 404")
+
+
+# --- CORS -------------------------------------------------------------------------------------------------
+
+
+def test_cors_allows_the_configured_ui_origin(client):
+    response = client.options(
+        "/health", headers={"Origin": UI_ORIGIN, "Access-Control-Request-Method": "GET"}
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == UI_ORIGIN
+
+
+def test_cors_rejects_other_origins(client):
+    response = client.get("/health", headers={"Origin": "http://evil.example"})
+    assert "access-control-allow-origin" not in response.headers
+
+
+# --- OpenAPI ----------------------------------------------------------------------------------------------
+
+
+def test_docs_and_openapi_are_served(client):
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    assert "swagger" in docs.text.lower()
+    spec = client.get("/openapi.json").json()
+    assert spec["info"]["title"] == "Nature Guess API"
+    assert "/health" in spec["paths"]
+    assert "ErrorResponse" in spec["components"]["schemas"]
+
+
+def test_openapi_can_be_exported_without_a_server():
+    spec = json.loads(openapi_json())
+    assert "/health" in spec["paths"]
+
+
+# --- Configuration ---------------------------------------------------------------------------------------------
+
+
+def test_settings_from_environment(monkeypatch):
+    monkeypatch.setenv("GAME_DB_PATH", "/tmp/x.db")
+    monkeypatch.setenv("API_PORT", "9000")
+    monkeypatch.setenv("CORS_ORIGINS", '["http://phone.local:8000"]')
+    settings = Settings(_env_file=None)
+    assert settings.game_db_path == "/tmp/x.db"
+    assert settings.api_port == 9000
+    assert settings.cors_origins == ["http://phone.local:8000"]

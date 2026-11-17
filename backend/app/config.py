@@ -1,0 +1,48 @@
+"""API configuration, read from environment variables and the ``.env`` file.
+
+Every variable is documented in ``.env.example`` at the repository root.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        # The repository's .env (shared with Docker Compose), then backend/.env if any.
+        env_file=(REPO_ROOT / ".env", REPO_ROOT / "backend" / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",  # .env also holds InfluxDB/Grafana variables for Compose
+    )
+
+    api_host: str = "127.0.0.1"
+    api_port: int = 8000
+    log_level: str = "INFO"
+    # Origins allowed to call the API from a browser. The web UI served by the
+    # API itself (#28) is same-origin and does not need CORS; this is for a UI
+    # served from another port during development.
+    cors_origins: list[str] = Field(
+        default=["http://localhost:5500", "http://127.0.0.1:5500", "http://localhost:5173"]
+    )
+
+    game_db_path: str = "/var/lib/nature-guess/game.db"
+
+    # InfluxDB is only checked by /health here; the readings endpoints are #26.
+    influxdb_url: str = "http://localhost:8086"
+
+    # DEPENDENCY(#16, #17): the MQTT broker and the station daemon do not exist
+    # yet. When they do, add MQTT_HOST/MQTT_PORT/STATION_ID here and a check in
+    # app/routers/health.py.
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """The settings, read once. Tests override them with ``create_app(settings)``."""
+    return Settings()
