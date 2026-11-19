@@ -27,24 +27,18 @@ import sys
 import time
 from pathlib import Path
 
+# The Base Hat register protocol lives in station/sensors/base_hat_adc.py so the
+# environment check and the light sensor share a single implementation. Add the
+# repo root to sys.path because this script is invoked directly with python.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from station.sensors.base_hat_adc import (  # noqa: E402
+    BASE_HAT_ADDRESSES,
+    PID_NAMES,
+    identify,
+    read_adc,
+)
+
 I2C_BUS = 1
-
-# The Grove Base Hat is NOT an ADS1015. It carries an STM32F030F4 (newer boards
-# use an MM32F031) that exposes its ADC through a small register interface:
-#   write_byte(address, register) -> read_word_data(address, register)
-# See the Seeed wiki page for Grove_Base_Hat_for_Raspberry_Pi and grove/adc.py.
-BASE_HAT_ADDRESSES = (0x04, 0x08)  # STM32 and MM32 variants of the HAT
-REG_PID = 0x00                     # product id: 0x0004 Pi, 0x0005 Pi Zero
-REG_FIRMWARE = 0x02
-REG_ADC_RAW = 0x10                 # + channel: 12-bit raw value (0..4095)
-REG_ADC_MV = 0x20                  # + channel: input voltage in mV
-REG_SUPPLY_MV = 0x29               # Grove supply voltage in mV
-REG_ADC_RATIO = 0x30               # + channel: input/supply ratio in 0.1 % steps
-
-PID_NAMES = {
-    0x0004: "Grove Base Hat for Raspberry Pi",
-    0x0005: "Grove Base Hat for Raspberry Pi Zero",
-}
 
 # Addresses the Grove ecosystem is likely to put on the bus, so the report can
 # name a device instead of just printing a number.
@@ -194,12 +188,6 @@ def check_i2c_bus(report: Report) -> set[int] | None:
     return found
 
 
-def read_register(bus, address: int, register: int) -> int:
-    """Read a 16-bit register from the Base Hat's STM32/MM32 controller."""
-    bus.write_byte(address, register)
-    return bus.read_word_data(address, register)
-
-
 def check_base_hat(report: Report, found: set[int]) -> int | None:
     """Identify the Base Hat on the bus and return its I2C address."""
     try:
@@ -213,11 +201,14 @@ def check_base_hat(report: Report, found: set[int]) -> int | None:
             continue
         try:
             with SMBus(I2C_BUS) as bus:
-                pid = read_register(bus, address, REG_PID)
-                firmware = read_register(bus, address, REG_FIRMWARE)
+                info = identify(bus, address)
         except OSError:
             continue
-        name = PID_NAMES.get(pid)
+        if info:
+            pid, firmware = info
+            name = PID_NAMES.get(pid)
+        else:
+            name = None
         if name:
             report.add(
                 OK,
@@ -232,14 +223,6 @@ def check_base_hat(report: Report, found: set[int]) -> int | None:
         f"no known product ID at {' or '.join(f'0x{addr:02x}' for addr in BASE_HAT_ADDRESSES)}",
     )
     return None
-
-
-def read_adc(bus, address: int, channel: int) -> tuple[int, int, float]:
-    """Return (raw 0..4095, mV, percent of supply) for one Base Hat ADC channel."""
-    raw = read_register(bus, address, REG_ADC_RAW + channel)
-    millivolts = read_register(bus, address, REG_ADC_MV + channel)
-    ratio = read_register(bus, address, REG_ADC_RATIO + channel) / 10.0
-    return raw, millivolts, ratio
 
 
 def check_light_sensor(report: Report, channel: int, address: int) -> None:
