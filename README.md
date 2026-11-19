@@ -32,7 +32,7 @@ The complete system includes:
 | Miren Lepee            | [Mirenlepee](https://github.com/Mirenlepee)     |
 | Lucas Echeverria       | [lucasEcheverria](https://github.com/lucasEcheverria) |
 | Sara Regalado Aramendi | [sararegalado](https://github.com/sararegalado)  |
-| TODO                   | TODO — confirm with the team whether there is a fourth member |
+| Luca                   | [luca-mix](https://github.com/luca-mix) |
 
 ## Repository structure
 

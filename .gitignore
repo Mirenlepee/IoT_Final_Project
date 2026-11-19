@@ -16,3 +16,7 @@ venv/
 
 # Node (if the frontend uses npm)
 node_modules/
+
+# Private keys (e.g. Euskalmet API)
+*.pem
+secrets/
