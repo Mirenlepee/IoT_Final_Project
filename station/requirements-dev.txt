@@ -1,0 +1,7 @@
+# Development-only dependencies, on top of requirements.txt.
+#
+#     /opt/nature-guess/venv/bin/python -m pip install -r station/requirements-dev.txt
+#
+-r requirements.txt
+
+pytest>=8.0

@@ -69,7 +69,7 @@ and pull request conventions.
 | Part                                  | Status    | Instructions                         |
 |---------------------------------------|-----------|--------------------------------------|
 | Data visualization (InfluxDB + Grafana) | Available | [Data visualization](#data-visualization) |
-| Station (Raspberry Pi)                | Planned   | —                                    |
+| Station (Raspberry Pi)                | Available | [Raspberry Pi setup](docs/raspberry-pi-setup.md) |
 | Backend (REST API)                    | Planned   | —                                    |
 | Frontend (web UI)                     | Planned   | —                                    |
 

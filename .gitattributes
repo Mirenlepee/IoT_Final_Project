@@ -1,0 +1,9 @@
+# Scripts must keep LF endings even though most of the team develops on Windows:
+# a shell script checked out with CRLF fails on the Raspberry Pi with
+# "bad interpreter: /usr/bin/env bash^M".
+
+*.sh text eol=lf
+*.py text eol=lf
+
+# Everything else keeps the developer's normal line endings; there is no reason
+# to rewrite existing files just to change how they are stored.
