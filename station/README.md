@@ -67,6 +67,22 @@ use it to verify wiring) and `simulated` (seeded, repeatable demo values). The
 settings are listed in [`.env.example`](../.env.example) and default to the
 ports in [`docs/hardware.md`](../docs/hardware.md).
 
+### Light calibration
+
+The light sensor is a photoresistor: raw ADC values mean little until the
+raw→lux curve is fitted. Collect 8–10 reference pairs (ADC raw from
+`read_sensors.py --json`, lux from a phone light-meter app) across indoor,
+shade and direct sun, then generate the shared calibration file:
+
+```bash
+/opt/nature-guess/venv/bin/python station/scripts/calibrate_light.py \
+  --pair 12:20 --pair 400:500 --pair 1800:10500 \
+  --output station/sensors/calibration/light.json
+```
+
+Until this file exists, readings use a documented provisional curve and carry
+`calibrated: false`, so nobody mistakes them for measured lux.
+
 Run the hardware-free tests with:
 
 ```bash
