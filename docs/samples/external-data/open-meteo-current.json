@@ -1,0 +1,23 @@
+{
+  "latitude": 43.27,
+  "longitude": -2.9400005,
+  "generationtime_ms": 0.3675222396850586,
+  "utc_offset_seconds": 3600,
+  "timezone": "Europe/Madrid",
+  "timezone_abbreviation": "GMT+1",
+  "elevation": 15.0,
+  "current_units": {
+    "time": "iso8601",
+    "interval": "seconds",
+    "temperature_2m": "°C",
+    "relative_humidity_2m": "%",
+    "uv_index": ""
+  },
+  "current": {
+    "time": "2026-11-12T15:30",
+    "interval": 900,
+    "temperature_2m": 16.3,
+    "relative_humidity_2m": 85,
+    "uv_index": 0.05
+  }
+}
