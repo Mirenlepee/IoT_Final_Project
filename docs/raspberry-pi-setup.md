@@ -138,23 +138,20 @@ git add station/requirements.lock.txt
 
 ## 5. Wiring
 
-| Module | Base Hat port | Bus | Address / GPIO |
+The complete hardware inventory, port allocation, physical pin numbers, I2C
+address map and assembly checklist are in
+[**`docs/hardware.md`**](hardware.md) — the single source of truth for the
+station's wiring. The summary relevant to this setup:
+
+| Module | Base Hat port | Interface | Address / GPIO |
 |---|---|---|---|
-| Light Sensor v1.2 | `A0` | I2C via the HAT's STM32 ADC | `0x04`, ADC channel 0 |
-| Temperature & Humidity v1.2 | `D5` | 1-wire | GPIO 5 |
-| Ultrasonic Ranger | `D16` | 1-wire | GPIO 16 |
+| Light Sensor v1.2 | `A0` | ADC channel 0 | HAT at `0x04` (or `0x08`) |
+| Temperature & Humidity v1.2 | `D22` | single-wire digital | GPIO 22 |
+| Ultrasonic Ranger | `D16` | single-wire digital | GPIO 16 |
 
-Notes:
-
-- The `A` ports are not GPIO pins: they go to the ADC controller on the HAT,
-  which is why the light sensor needs no address of its own. The channel number
-  in software is the port number (`A0` → channel `0`).
-- The `D` ports are the Pi's GPIO header. Grove's silkscreen number is the
-  Broadcom GPIO number here, which is the same number the scripts expect.
-- Leave `D18` and `D22` free for the LED and the buzzer of #10.
-- **If `i2cdetect -y 1` shows `0x38`**, the temperature/humidity module is an
-  I2C variant (DHT20/AHT20) rather than the single-wire DHT11. In that case #8
-  should read it over `smbus2` and the `D5` wiring goes to any `I2C` port.
+The Red LED Button occupies `D5` (GPIO5 for the LED, GPIO6 for the button), and
+the buzzer uses `D18`. **Power the Pi off before plugging or unplugging Grove
+modules.**
 
 ## 6. Verify
 
@@ -181,7 +178,7 @@ Nature Guess - Raspberry Pi environment check (issue #5)
 [ ok ] light sensor (A0): raw 812, 815, 810 of 4095, 1310 mV, 39.8 % of supply
 [ ok ] GPIO chip: gpiochip0 opened through lgpio
 [ ok ] gpiozero pin factory: LGPIOFactory
-[ ok ] temperature & humidity sensor: 19.4 C, 61.0 %RH on GPIO5 (attempt 1)
+[ ok ] temperature & humidity sensor: 19.4 C, 61.0 %RH on GPIO22 (attempt 1)
 [ ok ] ultrasonic sensor: on GPIO16: 176 cm, 175 cm, 176 cm
 
 summary: 13 ok, 0 warnings, 0 failed

@@ -32,13 +32,11 @@ cd IoT_Final_Project
 
 ## Hardware
 
-| Module | Base Hat port | Interface | Address / pin |
-|---|---|---|---|
-| Grove Light Sensor v1.2 | `A0` | I2C via the HAT's STM32 ADC | `0x04`, ADC channel 0 |
-| Grove Temperature & Humidity Sensor v1.2 | `D5` | 1-wire | GPIO 5 |
-| Grove Ultrasonic Ranger | `D16` | 1-wire | GPIO 16 |
-
-`D18` and `D22` are kept free for the LED and buzzer.
+The full inventory, port allocation and wiring plan are in
+[`docs/hardware.md`](../docs/hardware.md) — the single source of truth. In
+short: light on `A0`, temperature/humidity on `D22` (GPIO22), ultrasonic on
+`D16`, Red LED Button on `D5` (GPIO5/6) and buzzer on `D18`. Always power the Pi
+off before plugging or unplugging Grove modules.
 
 ## Environment check
 
