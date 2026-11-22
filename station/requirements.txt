@@ -18,6 +18,9 @@ lgpio>=0.2.2.0
 # and humidity module when it is an I2C variant (DHT20/AHT20).
 smbus2>=0.4.3
 
+# MQTT client for the station daemon (issue #17).
+paho-mqtt>=2.1.0
+
 # DHT11/DHT22 family over the Linux GPIO stack. Blinka provides the `board`
 # module and pulse reading that the DHT driver needs; it is the only DHT path
 # that works on a Pi 5 without RPi.GPIO.
