@@ -12,6 +12,7 @@ import logging
 import os
 import signal
 import sys
+import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,6 +22,7 @@ from typing import Any, Mapping
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from station.sensors import StationConfig, build_all, median
+from station.health import read_pi_health
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +46,7 @@ class DaemonConfig:
     mqtt_username: str | None = None
     mqtt_password: str | None = None
     sample_count: int = 5
+    health_interval_s: float = 60.0
     sensor: StationConfig = field(default_factory=StationConfig)
 
     @classmethod
@@ -59,10 +62,13 @@ class DaemonConfig:
             mqtt_username=username,
             mqtt_password=password,
             sample_count=int(env.get("STATION_SAMPLE_COUNT", "5")),
+            health_interval_s=float(env.get("STATION_HEALTH_INTERVAL_S", "60")),
             sensor=StationConfig.from_env(env),
         )
         if config.sample_count < 1:
             raise ValueError("STATION_SAMPLE_COUNT must be at least 1")
+        if config.health_interval_s <= 0:
+            raise ValueError("STATION_HEALTH_INTERVAL_S must be positive")
         return config
 
 
@@ -204,9 +210,20 @@ class StationDaemon:
         signal.signal(signal.SIGINT, stop)
 
         try:
+            last_health = time.monotonic() - self.config.health_interval_s
             while not self._stop.wait(timeout=self.config.sensor.sample_interval_s):
                 reading = self.build_reading()
                 client.publish(f"{base_topic}/telemetry", json.dumps(reading), qos=0)
+
+                now = time.monotonic()
+                if now - last_health >= self.config.health_interval_s:
+                    health = {
+                        "station_id": self.config.station_id,
+                        "ts": utc_timestamp(),
+                        **read_pi_health(),
+                    }
+                    client.publish(f"{base_topic}/health", json.dumps(health), qos=0)
+                    last_health = now
         finally:
             client.publish(f"{base_topic}/status", json.dumps({"state": "offline", "ts": utc_timestamp()}), qos=1, retain=True)
             client.disconnect()

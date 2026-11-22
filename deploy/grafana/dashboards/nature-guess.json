@@ -235,6 +235,142 @@
       ],
       "title": "Light and distance",
       "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "nature-guess-influxdb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 70 },
+              { "color": "red", "value": 85 }
+            ]
+          },
+          "unit": "celsius"
+        }
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 14 },
+      "id": 7,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [{
+        "query": "from(bucket: \"sensor-data\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"pi_health\")\n  |> filter(fn: (r) => r._field == \"cpu_temp_c\")\n  |> filter(fn: (r) => r.device =~ /^${device:regex}$/)",
+        "refId": "A"
+      }],
+      "title": "CPU temperature",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "nature-guess-influxdb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 },
+              { "color": "red", "value": 4 }
+            ]
+          },
+          "decimals": 2
+        }
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 14 },
+      "id": 8,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [{
+        "query": "from(bucket: \"sensor-data\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"pi_health\")\n  |> filter(fn: (r) => r._field == \"load_1m\")\n  |> filter(fn: (r) => r.device =~ /^${device:regex}$/)",
+        "refId": "A"
+      }],
+      "title": "Load (1 min)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "nature-guess-influxdb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 80 },
+              { "color": "red", "value": 90 }
+            ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 14 },
+      "id": 9,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [{
+        "query": "from(bucket: \"sensor-data\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"pi_health\")\n  |> filter(fn: (r) => r._field == \"mem_used_pct\")\n  |> filter(fn: (r) => r.device =~ /^${device:regex}$/)",
+        "refId": "A"
+      }],
+      "title": "Memory used",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "nature-guess-influxdb" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 80 },
+              { "color": "red", "value": 90 }
+            ]
+          },
+          "unit": "percent"
+        }
+      },
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 14 },
+      "id": 10,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "targets": [{
+        "query": "from(bucket: \"sensor-data\")\n  |> range(start: -15m)\n  |> filter(fn: (r) => r._measurement == \"pi_health\")\n  |> filter(fn: (r) => r._field == \"disk_used_pct\")\n  |> filter(fn: (r) => r.device =~ /^${device:regex}$/)",
+        "refId": "A"
+      }],
+      "title": "Disk used",
+      "type": "stat"
     }
   ],
   "refresh": "10s",
