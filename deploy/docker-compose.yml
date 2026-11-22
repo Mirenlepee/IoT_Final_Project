@@ -1,4 +1,14 @@
 services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: nature-guess-mosquitto
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    restart: unless-stopped
+
   influxdb:
     image: influxdb:2.7
     container_name: nature-guess-influxdb
@@ -19,6 +29,22 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  telegraf:
+    image: telegraf:1.32-alpine
+    container_name: nature-guess-telegraf
+    depends_on:
+      mosquitto:
+        condition: service_started
+      influxdb:
+        condition: service_healthy
+    environment:
+      INFLUXDB_TOKEN: ${INFLUXDB_TOKEN:-nature-guess-dev-token}
+      INFLUXDB_ORG: ${INFLUXDB_ORG:-nature-guess}
+      INFLUXDB_BUCKET: ${INFLUXDB_BUCKET:-sensor-data}
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    restart: unless-stopped
 
   seed:
     image: influxdb:2.7
@@ -65,3 +91,4 @@ volumes:
   influxdb-data:
   influxdb-config:
   grafana-data:
+  mosquitto-data:
