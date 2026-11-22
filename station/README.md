@@ -61,6 +61,19 @@ It uses five samples per reading by default (`STATION_SAMPLE_COUNT=5`) and
 reports median values. MQTT credentials are optional and come from
 `MQTT_USERNAME` and `MQTT_PASSWORD`.
 
+## Raspberry Pi health
+
+The daemon publishes `nature-guess/v1/{station_id}/health` every
+`STATION_HEALTH_INTERVAL_S` seconds (60 by default). The payload contains:
+
+- `cpu_temp_c`: CPU thermal-zone temperature
+- `load_1m`: one-minute system load
+- `mem_used_pct`: memory usage percentage
+- `disk_used_pct`: usage of `/`
+
+Values unavailable on the host are published as JSON `null`. The health message
+is ingested into the `pi_health` InfluxDB measurement for Grafana.
+
 ## Hardware
 
 The full inventory, port allocation and wiring plan are in

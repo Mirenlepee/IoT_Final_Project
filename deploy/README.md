@@ -29,3 +29,10 @@ Grafana provisions `Nature Guess - Live Station Readings` automatically from
 `deploy/grafana/dashboards/nature-guess.json`. It refreshes every 10 seconds
 and shows the latest temperature, humidity, light and distance plus their
 history. Use the Station and Location variables to filter the telemetry.
+
+## Raspberry Pi health
+
+Telegraf also subscribes to `nature-guess/v1/+/health` and stores each payload
+in the `pi_health` InfluxDB measurement. The Grafana dashboard shows CPU
+temperature, one-minute load, memory usage and disk usage from the same
+station filter.
