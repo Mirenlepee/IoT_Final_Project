@@ -30,7 +30,36 @@ cd IoT_Final_Project
 | `sensors/` | Shared `Reading`/`Sensor` types, simulated mode and hardware drivers (#14, #7–#9) |
 | `tests/` | Hardware-free unit tests (`python -m pytest station/tests`) |
 | `actuators/` | *Planned* — LED, buzzer and LCD drivers (#10, #11) |
-| `daemon/` | *Planned* — periodic sampling and MQTT publishing (#17) |
+| `daemon/` | MQTT telemetry, status and on-demand measurement daemon (#17) |
+
+## MQTT telemetry daemon
+
+Run one sample and print the documented sensor-reading JSON:
+
+```bash
+/opt/nature-guess/venv/bin/python station/daemon/mqtt_daemon.py \
+  --mode simulated --once
+```
+
+Run the daemon against the local broker:
+
+```bash
+MQTT_HOST=127.0.0.1 \
+STATION_ID=station-01 \
+STATION_SPOT_ID=dona-casilda \
+/opt/nature-guess/venv/bin/python station/daemon/mqtt_daemon.py --mode simulated
+```
+
+The daemon publishes:
+
+- `nature-guess/v1/{station_id}/telemetry` every `STATION_SAMPLE_INTERVAL_S`
+- `nature-guess/v1/{station_id}/status` as retained `online`/`offline`
+- replies to `nature-guess/v1/{station_id}/cmd/measure` on
+  `nature-guess/v1/{station_id}/reply/measure`
+
+It uses five samples per reading by default (`STATION_SAMPLE_COUNT=5`) and
+reports median values. MQTT credentials are optional and come from
+`MQTT_USERNAME` and `MQTT_PASSWORD`.
 
 ## Hardware
 

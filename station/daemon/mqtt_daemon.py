@@ -1,0 +1,250 @@
+"""Publish station sensor readings over MQTT.
+
+The daemon is the only process that owns the station hardware. It publishes
+telemetry every 10 seconds and answers fresh measurement requests from the API.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import signal
+import sys
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timezone
+from pathlib import Path
+from threading import Event
+from typing import Any, Mapping
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from station.sensors import StationConfig, build_all, median
+
+logger = logging.getLogger(__name__)
+
+FIELD_BY_KIND = {
+    "light": ("light",),
+    "temperature_humidity": ("temperature", "humidity"),
+    "ultrasonic": ("distance",),
+}
+
+
+def utc_timestamp() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+@dataclass(frozen=True)
+class DaemonConfig:
+    station_id: str = "station-01"
+    spot_id: str = "dona-casilda"
+    mqtt_host: str = "127.0.0.1"
+    mqtt_port: int = 1883
+    mqtt_username: str | None = None
+    mqtt_password: str | None = None
+    sample_count: int = 5
+    sensor: StationConfig = field(default_factory=StationConfig)
+
+    @classmethod
+    def from_env(cls, environ: Mapping[str, str] | None = None) -> "DaemonConfig":
+        env = os.environ if environ is None else environ
+        username = env.get("MQTT_USERNAME", "").strip() or None
+        password = env.get("MQTT_PASSWORD", "").strip() or None
+        config = cls(
+            station_id=env.get("STATION_ID", "station-01").strip(),
+            spot_id=env.get("STATION_SPOT_ID", "dona-casilda").strip(),
+            mqtt_host=env.get("MQTT_HOST", "127.0.0.1").strip(),
+            mqtt_port=int(env.get("MQTT_PORT", "1883")),
+            mqtt_username=username,
+            mqtt_password=password,
+            sample_count=int(env.get("STATION_SAMPLE_COUNT", "5")),
+            sensor=StationConfig.from_env(env),
+        )
+        if config.sample_count < 1:
+            raise ValueError("STATION_SAMPLE_COUNT must be at least 1")
+        return config
+
+
+class StationDaemon:
+    """Hardware sampler and MQTT message handler."""
+
+    def __init__(self, config: DaemonConfig, sensors: Mapping[str, Any] | None = None):
+        self.config = config
+        self.sensors = dict(sensors or build_all(config.sensor))
+        self.seq = 0
+        self._stop = Event()
+        self._mqtt = None
+
+    def build_reading(self) -> dict[str, Any]:
+        values: dict[str, float | None] = {
+            "temperature": None,
+            "humidity": None,
+            "light": None,
+            "distance": None,
+        }
+        status: dict[str, str] = {
+            "temperature": "unavailable",
+            "humidity": "unavailable",
+            "light": "unavailable",
+            "distance": "unavailable",
+        }
+
+        for kind, sensor in self.sensors.items():
+            field_names = FIELD_BY_KIND[kind]
+            samples: dict[str, list[float]] = {field: [] for field in field_names}
+            field_status: dict[str, str] = {field: "unavailable" for field in field_names}
+
+            for _ in range(self.config.sample_count):
+                reading = sensor.read()
+                if reading.valid:
+                    for field in field_names:
+                        if field in reading.fields:
+                            samples[field].append(float(reading.fields[field]))
+                else:
+                    for field in field_names:
+                        field_status[field] = classify_error(reading.error)
+
+            for field in field_names:
+                if samples[field]:
+                    values[field] = round(median(samples[field]), 1)
+                    status[field] = "ok"
+                else:
+                    status[field] = field_status[field]
+
+        payload = {
+            "v": 1,
+            "station_id": self.config.station_id,
+            "spot_id": self.config.spot_id,
+            "ts": utc_timestamp(),
+            "seq": self.seq,
+            "simulated": self.config.sensor.mode == "simulated" or any(
+                sensor.__class__.__name__ == "SimulatedSensor" for sensor in self.sensors.values()
+            ),
+            "values": values,
+            "status": status,
+        }
+        self.seq += 1
+        return payload
+
+    def close(self) -> None:
+        self._stop.set()
+        for sensor in self.sensors.values():
+            sensor.close()
+
+    def run(self) -> int:
+        try:
+            import paho.mqtt.client as mqtt
+        except ImportError:
+            logger.error("paho-mqtt is not installed")
+            return 2
+
+        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+        self._mqtt = client
+        base_topic = f"nature-guess/v1/{self.config.station_id}"
+        client.will_set(f"{base_topic}/status", json.dumps({"state": "offline", "ts": utc_timestamp()}), qos=1, retain=True)
+
+        if self.config.mqtt_username:
+            client.username_pw_set(self.config.mqtt_username, self.config.mqtt_password)
+
+        def on_connect(client, userdata, flags, reason_code, properties):
+            if reason_code != 0:
+                logger.error("MQTT connection failed: %s", reason_code)
+                return
+            client.subscribe(f"{base_topic}/cmd/measure", qos=1)
+            client.publish(f"{base_topic}/status", json.dumps({"state": "online", "ts": utc_timestamp()}), qos=1, retain=True)
+            logger.info("MQTT connected to %s:%s", self.config.mqtt_host, self.config.mqtt_port)
+
+        def on_message(client, userdata, message):
+            try:
+                command = json.loads(message.payload.decode("utf-8"))
+                request_id = command["request_id"]
+                quantity = command["quantity"]
+                if quantity not in ("temperature", "humidity", "light", "distance"):
+                    raise ValueError("unknown quantity")
+                reading = self.build_reading()
+                reading["request_id"] = request_id
+                reading["values"] = {
+                    "temperature": reading["values"]["temperature"] if quantity == "temperature" else None,
+                    "humidity": reading["values"]["humidity"] if quantity == "humidity" else None,
+                    "light": reading["values"]["light"] if quantity == "light" else None,
+                    "distance": reading["values"]["distance"] if quantity == "distance" else None,
+                }
+                reading["status"] = {
+                    "temperature": "ok" if quantity == "temperature" and reading["status"]["temperature"] == "ok" else (
+                        reading["status"]["temperature"] if quantity == "temperature" else "unavailable"
+                    ),
+                    "humidity": "ok" if quantity == "humidity" and reading["status"]["humidity"] == "ok" else (
+                        reading["status"]["humidity"] if quantity == "humidity" else "unavailable"
+                    ),
+                    "light": "ok" if quantity == "light" and reading["status"]["light"] == "ok" else (
+                        reading["status"]["light"] if quantity == "light" else "unavailable"
+                    ),
+                    "distance": "ok" if quantity == "distance" and reading["status"]["distance"] == "ok" else (
+                        reading["status"]["distance"] if quantity == "distance" else "unavailable"
+                    ),
+                }
+                client.publish(
+                    f"{base_topic}/reply/measure",
+                    json.dumps(reading),
+                    qos=1,
+                )
+            except (KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+                logger.warning("Invalid measure command: %s", exc)
+
+        client.on_connect = on_connect
+        client.on_message = on_message
+        client.connect(self.config.mqtt_host, self.config.mqtt_port, keepalive=30)
+        client.loop_start()
+
+        def stop(signum, frame):
+            self._stop.set()
+
+        signal.signal(signal.SIGTERM, stop)
+        signal.signal(signal.SIGINT, stop)
+
+        try:
+            while not self._stop.wait(timeout=self.config.sensor.sample_interval_s):
+                reading = self.build_reading()
+                client.publish(f"{base_topic}/telemetry", json.dumps(reading), qos=0)
+        finally:
+            client.publish(f"{base_topic}/status", json.dumps({"state": "offline", "ts": utc_timestamp()}), qos=1, retain=True)
+            client.disconnect()
+            client.loop_stop()
+            self.close()
+        return 0
+
+
+def classify_error(error: str | None) -> str:
+    if not error:
+        return "error"
+    lowered = error.lower()
+    if "outside" in lowered or "range" in lowered or "saturated" in lowered:
+        return "out_of_range"
+    return "error"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--mode", choices=("auto", "hardware", "simulated"), default=None)
+    parser.add_argument("--once", action="store_true", help="sample and print one JSON reading, then exit")
+    args = parser.parse_args(argv)
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    try:
+        config = DaemonConfig.from_env()
+        if args.mode:
+            config = replace(config, sensor=replace(config.sensor, mode=args.mode))
+        daemon = StationDaemon(config)
+        if args.once:
+            print(json.dumps(daemon.build_reading()))
+            daemon.close()
+            return 0
+        return daemon.run()
+    except (OSError, ValueError) as exc:
+        logger.error("%s", exc)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
