@@ -22,3 +22,10 @@ reading to the `sensor_reading` InfluxDB measurement:
 
 The MQTT port is bound to `127.0.0.1` so only processes on the Pi can connect.
 Telegraf reaches Mosquitto over the Compose network.
+
+## Grafana live dashboard
+
+Grafana provisions `Nature Guess - Live Station Readings` automatically from
+`deploy/grafana/dashboards/nature-guess.json`. It refreshes every 10 seconds
+and shows the latest temperature, humidity, light and distance plus their
+history. Use the Station and Location variables to filter the telemetry.
