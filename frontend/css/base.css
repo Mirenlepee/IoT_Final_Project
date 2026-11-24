@@ -1,0 +1,119 @@
+/* Tokens, reset and type.
+ *
+ * The look borrows from the waymarks of the hiking trails of the Basque
+ * Country: a white band over a coloured one (GR red, PR yellow, SL green).
+ * The colours keep that meaning here. Green is a hit, yellow is a Nature
+ * Whisperer or the current question, red is a miss.
+ *
+ * It is read outdoors, in sunlight, with one hand: light background only, ink
+ * on white (18:1), 3px borders, text never below 16px, and no result is shown by
+ * colour alone (there is always a word and an icon next to it).
+ */
+
+:root {
+  --paper: #fff;
+  --ink: #0c1a12;
+  --stone: #44544a;   /* secondary text: 8:1 on white */
+  --mist: #dfe5e0;    /* empty track, hairlines */
+
+  --green: #0b6b3a;   /* white on it: 6.6:1 */
+  --yellow: #ffd21f;  /* ink on it: 12:1 */
+  --red: #c4122f;     /* white on it: 6:1 */
+  --green-tint: #e3f2e8;
+  --yellow-tint: #fff6cc;
+  --red-tint: #fde8eb;
+
+  /* ui-rounded is San Francisco Rounded on iOS; elsewhere the system font.
+     No web fonts: there is no internet in the park. */
+  --font: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --border: 3px solid var(--ink);
+  --radius: 12px;
+  --tap: 3.75rem;     /* 60px, above the 44px minimum of the guidelines: gloves, sweat, sun */
+  --gutter: 20px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 1.125rem/1.45 var(--font);
+  /* Equal-width digits, so numbers do not jiggle as they change. */
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, p, dl, dd, ol, ul {
+  margin: 0;
+}
+
+ol, ul {
+  padding: 0;
+  list-style: none;
+}
+
+button, input {
+  font: inherit;
+}
+
+/* The ring has to be seen on white, on green and on yellow: ink outline plus a yellow halo. */
+:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px var(--yellow);
+}
+
+/* The heading takes focus after each screen change so screen readers announce
+   it; it is not interactive, so it gets no ring. */
+.title:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  max-width: 20ch;
+}
+
+.subtitle {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.lead {
+  color: var(--stone);
+  max-width: 34ch;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

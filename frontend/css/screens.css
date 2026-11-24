@@ -1,0 +1,529 @@
+/* Layout and components of the screens. Tokens are in base.css. */
+
+/* ---------------------------------------------------------------- layout */
+
+/* One column, the primary button fixed at the bottom where the thumb rests. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.screen__header {
+  padding-top: 16px;
+}
+
+.screen__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-block: 20px 28px;
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 10px;
+  margin-inline: calc(var(--gutter) * -1);
+  padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: var(--border);
+}
+
+.noscript {
+  padding: var(--gutter);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 24px;
+  border: var(--border);
+  border-radius: var(--radius);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn--primary {
+  background: var(--green);
+  color: #fff;
+}
+
+.btn--quiet {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.btn--small {
+  width: auto;
+  min-height: 3rem;
+  margin-top: 8px;
+  padding: 0 16px;
+  font-size: 1rem;
+}
+
+.btn:active {
+  transform: translateY(2px);
+}
+
+/* Busy: the label changes ("Checking…") and the hatching says "wait". */
+.btn:disabled {
+  cursor: progress;
+  background-image: repeating-linear-gradient(135deg, transparent 0 10px, rgb(255 255 255 / 0.22) 10px 20px);
+}
+
+/* ------------------------------------------------------------------ forms */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field__label {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 800;
+}
+
+.field__help {
+  margin-top: 8px;
+  color: var(--stone);
+  font-size: 1rem;
+}
+
+.field__error {
+  color: var(--red);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.field__error:not(:empty) {
+  margin-top: 8px;
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 8px 14px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The message under the field says what is wrong; the red border only points at it. */
+.input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+/* The number is the one thing to do on the question screen: make it big. */
+.guess {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.input--number {
+  flex: 1;
+  min-width: 0;
+  min-height: 5rem;
+  font-size: 3rem;
+  font-weight: 800;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.input--number::-webkit-inner-spin-button,
+.input--number::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.input--number::placeholder {
+  color: var(--stone);
+  opacity: 1;
+}
+
+.guess__unit {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+/* Level picker: whole rows are the target. The selected one gets a thicker
+   frame as well as a tint, so it does not depend on colour. */
+.choices {
+  display: grid;
+  gap: 10px;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 10px 14px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.choice input {
+  grid-row: 1 / span 2;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+.choice__name {
+  font-weight: 800;
+}
+
+.choice__detail {
+  grid-column: 2;
+  color: var(--stone);
+  font-size: 1rem;
+}
+
+.choice:has(input:checked) {
+  background: var(--yellow-tint);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.hints {
+  padding-inline: 14px;
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+.hints summary {
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.hints ul {
+  display: grid;
+  gap: 6px;
+  padding: 0 0 14px 22px;
+  list-style: disc;
+}
+
+/* --------------------------------------------------------- trail and meta */
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* One stretch per question, painted like a waymark: white over a colour. */
+.trail {
+  display: flex;
+  gap: 6px;
+}
+
+.trail__step {
+  flex: 1;
+  height: 24px;
+  border: var(--border);
+  border-radius: 4px;
+  background: linear-gradient(var(--paper) 0 50%, var(--waymark, var(--mist)) 50% 100%);
+}
+
+.trail__step--hit { --waymark: var(--green); }
+.trail__step--miss { --waymark: var(--red); }
+.trail__step--void,
+.trail__step--done { --waymark: var(--stone); }
+
+.trail__step--current {
+  --waymark: var(--yellow);
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+
+/* ----------------------------------------------------------------- reveal */
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.icon {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.verdict .icon {
+  box-sizing: content-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 8px;
+  border: var(--border);
+  border-radius: 50%;
+}
+
+.verdict--whisperer .icon { background: var(--yellow); }
+.verdict--hit .icon { background: var(--green); color: #fff; }
+.verdict--miss .icon { background: var(--red); color: #fff; }
+.verdict--void .icon { background: var(--mist); }
+
+.versus {
+  display: grid;
+  gap: 10px;
+}
+
+.versus > div {
+  padding: 12px 16px;
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+.versus dt {
+  color: var(--stone);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.versus dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.versus__number {
+  font-size: 2.5rem;
+}
+
+.versus__unit {
+  font-size: 1.5rem;
+}
+
+/* The station's number is the reveal, so it is the dark block. */
+.versus > div:last-child {
+  background: var(--ink);
+  color: #fff;
+}
+
+.versus > div:last-child dt {
+  color: var(--mist);
+}
+
+.distance {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* The waymark of the reveal: it fills up to the accuracy score. */
+.stripe {
+  height: 2.25rem;
+  overflow: hidden;
+  border: var(--border);
+  border-radius: 6px;
+  background: var(--mist);
+}
+
+.stripe__fill {
+  width: var(--fill, 0%);
+  height: 100%;
+  border-right: var(--border);
+  background: linear-gradient(var(--paper) 0 50%, var(--waymark, var(--green)) 50% 100%);
+  animation: stripe-fill 700ms ease-out both;
+}
+
+.stripe--whisperer { --waymark: var(--yellow); }
+.stripe--hit { --waymark: var(--green); }
+.stripe--miss { --waymark: var(--red); }
+
+@keyframes stripe-fill {
+  from { width: 0; }
+}
+
+.stripe--loading .stripe__fill {
+  width: 40%;
+  animation: stripe-slide 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes stripe-slide {
+  from { margin-left: 0; }
+  to { margin-left: 60%; }
+}
+
+.rows {
+  border-top: var(--border);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 2px solid var(--mist);
+}
+
+.row dt {
+  color: var(--stone);
+}
+
+.row dd {
+  font-weight: 800;
+}
+
+.row--strong {
+  font-size: 1.25rem;
+}
+
+.row--strong dt {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.streak {
+  font-weight: 800;
+}
+
+.conditions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: var(--border);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.conditions--good { background: var(--green-tint); }
+.conditions--good .icon { color: var(--green); }
+.conditions--fair { background: var(--yellow-tint); }
+.conditions--poor { background: var(--red-tint); }
+.conditions--poor .icon { color: var(--red); }
+
+/* ---------------------------------------------------------------- results */
+
+.total {
+  font-size: 4.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.total__unit {
+  font-size: 1.5rem;
+}
+
+.rank {
+  font-weight: 800;
+}
+
+.rounds {
+  border-top: var(--border);
+}
+
+.round {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 2px solid var(--mist);
+}
+
+.round__text {
+  display: grid;
+}
+
+.round__name {
+  font-weight: 800;
+}
+
+.round__detail {
+  color: var(--stone);
+  font-size: 1rem;
+}
+
+.round__points {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* ----------------------------------------------------------------- banner */
+
+.banner {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--red-tint);
+}
+
+.banner > .icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: 2px;
+  color: var(--red);
+}
+
+.banner__title {
+  font-weight: 800;
+}
+
+/* Shown only with ?mock, so nobody mistakes invented numbers for the station's.
+   It takes its own strip above the screen instead of floating over it, where
+   it would cover the points counter. */
+.mock-badge {
+  margin: 0;
+  padding: 2px var(--gutter);
+  border-bottom: 2px solid var(--ink);
+  background: var(--yellow);
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.mock-badge + #app .screen {
+  min-height: calc(100dvh - 2.1rem);
+}
