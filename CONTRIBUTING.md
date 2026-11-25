@@ -55,6 +55,8 @@ Keep branches short-lived and focused on a single issue.
 - **Description:** a short summary of what and why, plus the issue reference:
   - `Closes #N` when the PR completes the issue.
   - `Refs #N` when it only covers part of it (say what is left).
+- **Checks:** the CI (lint and tests) must be green. Run the same commands
+  before you push: see [Checks in the README](README.md#checks).
 - **Review:** at least one teammate must review and approve before merging. Do
   not merge your own PR without a review.
 - Keep PRs small enough to review in a few minutes. Describe how you tested the

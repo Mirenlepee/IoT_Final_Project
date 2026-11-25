@@ -3,6 +3,8 @@
 > Final project of *Desarrollo de Aplicaciones para Internet de las Cosas*
 > (Deusto, 2026-27) — theme: **IoT for Reconnecting with Nature**.
 
+[![CI](https://github.com/Mirenlepee/IoT_Final_Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mirenlepee/IoT_Final_Project/actions/workflows/ci.yml)
+
 ## Project
 
 Geo-Adventure "Nature Guess" is a portable Raspberry Pi 5 station that turns
@@ -59,6 +61,30 @@ and pull request conventions.
 | Sprint 1 | 3 Nov → 17 Nov   | Foundation and hardware: repository, board, backlog, architecture, sensors and actuators tested |
 | Sprint 2 | 17 Nov → 3 Dec  | End-to-end functionality: at least one complete flow from sensor to storage and visualisation |
 | Sprint 3 | 3 Dec → 11 Dec  | Stabilisation and delivery of the MVP (release `v1.0`)        |
+
+## Checks
+
+Every pull request, and every push to `main`, runs three checks on GitHub
+Actions ([`ci.yml`](.github/workflows/ci.yml)): lint with
+[ruff](https://docs.astral.sh/ruff/) (settings in [`ruff.toml`](ruff.toml)), the
+backend tests and the station tests. None of them needs hardware.
+
+To run the same checks on your computer before you push (Python 3.11 or newer),
+from the repository root:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements-ci.txt
+
+ruff check .                     # Lint (ruff)
+python -m pytest backend         # Backend tests
+python -m pytest station/tests   # Station tests
+```
+
+The CI installs exactly [`requirements-ci.txt`](requirements-ci.txt), so a
+check that passes here passes there. A red check on your pull request means
+that one of these commands fails: run it, fix it and push again.
 
 ## How to run
 
