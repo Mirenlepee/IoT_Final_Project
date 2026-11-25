@@ -1,0 +1,67 @@
+# Checks that run on every pull request and on every push to main.
+# The same commands can be run locally: see "Checks" in the README.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The checks only read the code, so the token gets no write access.
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run that is now out of date.
+# Runs on main are never cancelled, so every merge keeps its own result.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # The Raspberry Pi OS (Bookworm) ships Python 3.11, and backend/ requires >=3.11.
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  # The job names below are what a pull request shows as checks, and what a
+  # branch protection rule would ask for: change them only on purpose.
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: python -m pip install -r requirements-ci.txt
+      - run: ruff check .
+
+  backend-tests:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - run: python -m pip install -r requirements-ci.txt
+      # backend/pyproject.toml holds the pytest settings that make the `game`
+      # package importable, and pytest finds them from the repository root.
+      - run: python -m pytest backend
+
+  station-tests:
+    name: Station tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # Not station/requirements-dev.txt: that one installs the Pi libraries
+      # (lgpio, Blinka), which do not build on a runner, and the tests do not
+      # use them (they are imported only when hardware is present).
+      - run: python -m pip install -r requirements-ci.txt
+      - run: python -m pytest station/tests
