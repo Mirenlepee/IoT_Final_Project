@@ -1,0 +1,12 @@
+# Tools of the checks that run on every pull request (.github/workflows/ci.yml).
+# They are also all you need to run the same checks on your own computer:
+#
+#     python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+#     pip install -r requirements-ci.txt
+#
+# The tests need nothing else: the Raspberry Pi libraries (gpiozero, lgpio,
+# smbus2, paho-mqtt…) are imported only when hardware is used, so the tests run
+# on any computer. Versions are pinned so a new release cannot turn CI red on
+# its own; raise them in a pull request.
+pytest==8.3.5
+ruff==0.17.6
