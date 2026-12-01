@@ -38,7 +38,7 @@ Host and power:
 | Grove Base Hat for Raspberry Pi | Provides the ADC, the Grove connectors and level handling |
 | 27 W USB-C power supply | Mandatory — a weaker supply throttles the Pi 5 and can reset the USB/GPIO rails |
 | microSD, A2, 32 GB+ | Or NVMe if the enclosure allows it |
-| Power bank / battery, enclosure, RTC | Tracked in #31, **not** in this document |
+| Power bank / battery, enclosure, RTC | Not needed for the MVP, since it does not support cell service yet and thus will not work outside |
 
 ### Why servo and relay are not wired
 
