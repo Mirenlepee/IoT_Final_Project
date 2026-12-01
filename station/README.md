@@ -31,6 +31,8 @@ cd IoT_Final_Project
 | `tests/` | Hardware-free unit tests (`python -m pytest station/tests`) |
 | `actuators/` | *Planned* — LED, buzzer and LCD drivers (#10, #11) |
 | `daemon/` | MQTT telemetry, status and on-demand measurement daemon (#17) |
+| `rules/` | Actuator rules: walk conditions → LED and buzzer, run by the daemon (#22, [docs](../docs/actuator-rules.md)) |
+| `scripts/rules_demo.py` | Scripted demo of the actuator rules, simulated or on the real LED/buzzer (`--gpio`) |
 
 ## MQTT telemetry daemon
 
