@@ -62,14 +62,14 @@ WEAK = [(25.0, 18.0), (90, 65), (5000, 1000), (300, 120)]                    # 0
 
 
 def test_new_database_is_at_the_latest_version(conn):
-    assert schema_version(conn) == 1
+    assert schema_version(conn) == 2
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert {"players", "spots", "sessions", "rounds"} <= tables
 
 
 def test_migrate_twice_does_nothing(conn):
-    assert migrate(conn) == 1
-    assert schema_version(conn) == 1
+    assert migrate(conn) == 2
+    assert schema_version(conn) == 2
 
 
 def test_foreign_keys_are_enforced(conn):
@@ -303,3 +303,12 @@ def test_backup_copies_the_data_and_rotates(tmp_path):
     copy = GameRepository(connect(target))
     assert [e.total for e in copy.leaderboard()] == [520]
     copy.conn.close()
+
+
+def test_sessions_get_a_random_public_id(repo):
+    first = repo.get_session(play_session(repo, "ane", PERFECT))
+    second = repo.get_session(play_session(repo, "bea", PERFECT))
+    assert len(first.public_id) == 8 and first.public_id != second.public_id
+    assert repo.get_session_by_public_id(first.public_id).id == first.id
+    with pytest.raises(NotFoundError):
+        repo.get_session_by_public_id("deadbeef")

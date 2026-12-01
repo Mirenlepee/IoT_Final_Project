@@ -292,7 +292,6 @@ Search the code for `DEPENDENCY(#` to find each hook point.
 | Issue | What is missing | Hook point | What to do |
 |-------|-----------------|------------|------------|
 | **#40** systemd/cron | Nothing runs the daily backup yet | [`storage/backup.py`](../backend/storage/backup.py) (the crontab line is in its docstring) | Add the cron job, and run `python -m storage.init_db` once at install time |
-| **#27** Game API | No endpoints use the repository yet | `GameRepository` | Call `abandon_stale_sessions()` before reading the leaderboard (or every few minutes), and pass `day_bounds(today)` for the "today" views |
 | Team | The play spots are a proposal of 5 parks from the OSM list (#30) | [`storage/seed/spots.json`](../backend/storage/seed/spots.json) | Confirm or change them, then re-run `init_db` (spots are updated in place) |
 
 ### Schema
@@ -317,6 +316,7 @@ erDiagram
     }
     sessions {
         INTEGER id PK
+        TEXT public_id UK "random, the id of the API (0002)"
         INTEGER player_id FK
         TEXT spot_id FK
         TEXT difficulty "easy | normal | hard"
@@ -347,6 +347,8 @@ erDiagram
     }
 ```
 
+- **`public_id`** (migration 0002, #27) is the only session id the API shows:
+  8 random hex characters, so nobody can guess another player's session.
 - **One row per round** stores everything `game.GameSession.play()` returns,
   so a session can be replayed or audited. The issue's "rounds/guesses" are
   one table. The spot of a round is the spot of its session.

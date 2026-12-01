@@ -66,7 +66,7 @@ def rows_every_minute(count, start=NOW - timedelta(hours=1)):
 
 def make_client(tmp_path, store):
     settings = Settings(_env_file=None, game_db_path=str(tmp_path / "game.db"), influxdb_url="",
-                        station_id="station-01")
+                        mqtt_host="", station_id="station-01")
     app = create_app(settings, readings_store=store)
     app.state.clock = lambda: NOW
     return TestClient(app)

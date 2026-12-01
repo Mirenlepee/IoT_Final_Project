@@ -54,7 +54,8 @@ Read from environment variables and the repository's `.env` (documented in
 [`.env.example`](../.env.example)): `API_HOST`, `API_PORT`, `LOG_LEVEL`,
 `CORS_ORIGINS` (JSON list), `GAME_DB_PATH`, `INFLUXDB_URL`, `INFLUXDB_TOKEN`, `INFLUXDB_ORG`,
 `INFLUXDB_BUCKET`, `MQTT_HOST`, `MQTT_PORT` (shared with the station daemon), `FRONTEND_DIR`,
-`STATION_ID`, `READINGS_LATEST_WINDOW_H`, `READINGS_STALE_AFTER_S`.
+`MQTT_USERNAME`, `MQTT_PASSWORD`, `STATION_ID`, `SPOT_ID`, `GAME_MAX_READING_AGE_S`,
+`READINGS_LATEST_WINDOW_H`, `READINGS_STALE_AFTER_S`.
 
 ### Readings endpoints (#26)
 
@@ -93,6 +94,36 @@ The integration tests against a real InfluxDB run only when
 `NG_TEST_INFLUXDB_URL` is set:
 `NG_TEST_INFLUXDB_URL=http://localhost:8086 pytest tests/test_readings_influx.py`.
 
+### Game endpoints (#27)
+
+Exactly [`docs/api-contract.md`](../docs/api-contract.md), the contract the web
+UI (#28) and its mock are built on:
+
+| Endpoint | Does |
+|----------|------|
+| `POST /api/sessions` `{"nickname", "difficulty"}` | Starts a session at the station's spot (`SPOT_ID`): Session with the first question |
+| `GET /api/sessions/{id}` | The Session, to resume after a reload. `404 session_not_found`, `410 session_expired` |
+| `POST /api/sessions/{id}/guesses` `{"question", "value"}` | Measures the real value **now**, scores the guess and returns `{result, session}`. `409 question_mismatch` (double tap) / `session_finished`, `422 invalid_guess` (nothing consumed) |
+| `GET /api/leaderboard?scope=all\|spot&period=all_time\|today&nickname=` | Top 10 (best session per player) and the player's own row in `me` |
+
+**The real value is never in a response before the guess**: it is measured
+when the guess arrives. The API asks the station daemon over MQTT
+(`cmd/measure` → `reply/measure`, 3 s; no answer or a sensor not `ok` = void
+round) and publishes the result to `cmd/feedback`. Only when the broker is not
+reachable (a laptop without Docker) it uses the newest InfluxDB reading if it
+is at most `GAME_MAX_READING_AGE_S` (60 s) old.
+
+A whole session with curl, with the stack and the daemon running (see
+*Readings endpoints* above) and `python -m storage.init_db` done:
+
+```bash
+API=http://127.0.0.1:8000; J='Content-Type: application/json'
+curl -X POST $API/api/sessions -H "$J" -d '{"nickname":"ane","difficulty":"normal"}'   # -> id, question
+curl -X POST $API/api/sessions/<id>/guesses -H "$J" -d '{"question":"temperature","value":18}'
+# ...one guess per question (the response says the next one) until "status": "finished"
+curl "$API/api/leaderboard?scope=spot&period=today&nickname=ane"
+```
+
 ### Errors
 
 Every error has the shape of [`docs/api-contract.md`](../docs/api-contract.md):
@@ -122,7 +153,7 @@ Search the code for `DEPENDENCY(#` to find each hook point.
 
 | Issue | What is missing | Hook point |
 |-------|-----------------|------------|
-| **#27** Game API | Sessions, guesses, leaderboard endpoints (docs/api-contract.md) | New `app/routers/game.py` (use `app.state.repo`), registered in `app/main.py` → `create_app` under `/api` |
+| **#35** Game feedback on the station | The API publishes `.../cmd/feedback` after every guess, but the daemon does not subscribe to it yet | `station/daemon/mqtt_daemon.py`: subscribe to `cmd/feedback` and drive the LED/buzzer (`app/mqtt_link.py` → `publish_feedback`) |
 | **#37** External data | `/api/conditions` does not use air quality or UV yet | `app/routers/readings.py` → `conditions()` |
 | **#40** systemd | Starting the API at boot on the Pi | A unit running the uvicorn command above |
 | **#43** API docs | Committed copy of the OpenAPI document, kept up to date in CI | `app/export_openapi.py` |

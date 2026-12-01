@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import secrets
 import sqlite3
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -51,6 +52,7 @@ class Spot:
 @dataclass(frozen=True)
 class Session:
     id: int
+    public_id: str | None
     player_id: int
     nickname: str
     spot_id: str
@@ -159,18 +161,38 @@ class GameRepository:
         question_order: Iterable[Question],
         now: datetime | None = None,
     ) -> int:
-        """Start a session; ``question_order`` is the one drawn by ``game.GameSession``."""
+        """Start a session; ``question_order`` is the one drawn by ``game.GameSession``.
+
+        The session also gets a random ``public_id`` (8 hex characters), the
+        only id the API shows (migration 0002).
+        """
         order = json.dumps([Question(q).value for q in question_order])
-        try:
-            with self.conn:
-                cursor = self.conn.execute(
-                    "INSERT INTO sessions (player_id, spot_id, difficulty, question_order, started_at) "
-                    "VALUES (?, ?, ?, ?, ?)",
-                    (player_id, spot_id, Difficulty(difficulty).value, order, to_iso(now or utc_now())),
-                )
-        except sqlite3.IntegrityError as error:  # unknown player or spot
-            raise NotFoundError(str(error)) from error
-        return cursor.lastrowid
+        for _ in range(5):  # a collision of 32 random bits is very unlikely; retry anyway
+            try:
+                with self.conn:
+                    cursor = self.conn.execute(
+                        "INSERT INTO sessions (player_id, spot_id, difficulty, question_order, started_at, "
+                        "public_id) VALUES (?, ?, ?, ?, ?, ?)",
+                        (player_id, spot_id, Difficulty(difficulty).value, order,
+                         to_iso(now or utc_now()), secrets.token_hex(4)),
+                    )
+                return cursor.lastrowid
+            except sqlite3.IntegrityError as error:
+                if "public_id" in str(error):
+                    continue
+                raise NotFoundError(str(error)) from error  # unknown player or spot
+        raise RuntimeError("could not generate a unique session id")
+
+    def get_session_by_public_id(self, public_id: str) -> Session:
+        """The session with this public id (the id of the API)."""
+        row = self.conn.execute(
+            "SELECT s.*, p.nickname FROM sessions s JOIN players p ON p.id = s.player_id "
+            "WHERE s.public_id = ?",
+            (public_id,),
+        ).fetchone()
+        if row is None:
+            raise NotFoundError(f"session {public_id}")
+        return self._session(row)
 
     def get_session(self, session_id: int) -> Session:
         row = self.conn.execute(
@@ -313,6 +335,7 @@ class GameRepository:
     def _session(row: sqlite3.Row) -> Session:
         return Session(
             id=row["id"],
+            public_id=row["public_id"],
             player_id=row["player_id"],
             nickname=row["nickname"],
             spot_id=row["spot_id"],

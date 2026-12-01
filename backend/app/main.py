@@ -5,7 +5,9 @@
 
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -16,9 +18,13 @@ from app import __version__
 from app.config import Settings, get_settings
 from app.errors import ErrorResponse, install_error_handlers
 from app.logging_setup import configure_logging, install_request_logging
+from app.measure import Measurer, MqttMeasurer, ReadingsMeasurer
+from app.mqtt_link import MqttLink
 from app.readings_store import InfluxReadingsStore, ReadingsStore
-from app.routers import health, readings
+from app.routers import game, health, readings
 from storage import GameRepository, connect
+
+log = logging.getLogger("api")
 
 DESCRIPTION = """
 REST API of **Geo-Adventure "Nature Guess"**: the game, the station readings
@@ -32,12 +38,18 @@ in the `X-Request-ID` response header.
 TAGS = [
     {"name": "health", "description": "Is the API up, and can it reach its dependencies?"},
     {"name": "readings", "description": "Station telemetry from InfluxDB and the walk conditions"},
-    # DEPENDENCY(#27): add the "game" tag with its router.
+    {"name": "game", "description": "Sessions, guesses and leaderboard (docs/api-contract.md). "
+                                    "The real value of a question is only in the guess response"},
 ]
 
 
-def create_app(settings: Settings | None = None, readings_store: ReadingsStore | None = None) -> FastAPI:
-    """Build the app. Tests pass their own settings and a fake ``readings_store``."""
+def create_app(
+    settings: Settings | None = None,
+    readings_store: ReadingsStore | None = None,
+    measurer: Measurer | None = None,
+) -> FastAPI:
+    """Build the app. Tests pass their own settings, a fake ``readings_store``
+    and a fake ``measurer`` (then no MQTT connection is opened)."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
@@ -50,9 +62,24 @@ def create_app(settings: Settings | None = None, readings_store: ReadingsStore |
         app.state.readings = readings_store or InfluxReadingsStore(
             settings.influxdb_url, settings.influxdb_token, settings.influxdb_org, settings.influxdb_bucket
         )
+        # MQTT link to the station daemon: fresh measurements and feedback (#27).
+        # It connects in the background; the API starts even if the broker is down.
+        app.state.mqtt = None
+        if measurer is None and settings.mqtt_host:
+            try:
+                app.state.mqtt = MqttLink(settings.mqtt_host, settings.mqtt_port, settings.station_id,
+                                          settings.mqtt_username, settings.mqtt_password)
+                app.state.mqtt.start()
+            except ImportError:
+                log.warning("paho-mqtt is not installed: guesses use the newest InfluxDB reading")
+        fallback = ReadingsMeasurer(app.state.readings, settings.station_id,
+                                    timedelta(seconds=settings.game_max_reading_age_s))
+        app.state.measurer = measurer or (MqttMeasurer(app.state.mqtt, fallback) if app.state.mqtt else fallback)
         try:
             yield
         finally:
+            if app.state.mqtt is not None:
+                app.state.mqtt.stop()
             app.state.readings.close()
             app.state.db.close()
 
@@ -80,7 +107,7 @@ def create_app(settings: Settings | None = None, readings_store: ReadingsStore |
     app.include_router(health.router)
     app.include_router(readings.router, prefix="/api")
     app.include_router(readings.conditions_router, prefix="/api")
-    # DEPENDENCY(#27): app.include_router(game.router, prefix="/api")
+    app.include_router(game.router, prefix="/api")
     # The web UI (#28) at "/". Mounted last, so /api, /docs and /health win.
     if settings.frontend_dir and Path(settings.frontend_dir, "index.html").exists():
         app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")

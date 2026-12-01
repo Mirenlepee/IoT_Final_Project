@@ -55,6 +55,16 @@ class Settings(BaseSettings):
     mqtt_host: str = "127.0.0.1"
     mqtt_port: int = 1883
 
+    # Spot where the station is installed now (id of the spots table, #24).
+    # New sessions are played here and `scope=spot` of the leaderboard means it.
+    spot_id: str = "dona-casilda"
+    # Only when the MQTT broker is unreachable (a laptop without Docker): the
+    # real value of a guess is then the newest InfluxDB reading if it is at
+    # most this old; otherwise the round is void (app/measure.py).
+    game_max_reading_age_s: int = 60
+    mqtt_username: str | None = None
+    mqtt_password: str | None = None
+
     # The web UI (#28) is served by the API at "/". Empty disables it.
     frontend_dir: str = str(REPO_ROOT / "frontend")
 
