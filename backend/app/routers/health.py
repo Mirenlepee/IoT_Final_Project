@@ -1,0 +1,87 @@
+"""GET /health: is the API up, and can it reach what it depends on?"""
+
+from __future__ import annotations
+
+import asyncio
+import sqlite3
+from typing import Literal
+
+import httpx
+from fastapi import APIRouter, Request, Response
+from pydantic import BaseModel
+
+from app import __version__
+from storage import schema_version
+
+router = APIRouter(tags=["health"])
+
+CheckStatus = Literal["ok", "down", "not_configured"]
+
+
+class Check(BaseModel):
+    status: CheckStatus
+    detail: str | None = None
+
+
+class Health(BaseModel):
+    status: Literal["ok", "degraded", "down"]
+    version: str
+    checks: dict[str, Check]
+
+
+def check_database(conn: sqlite3.Connection) -> Check:
+    try:
+        conn.execute("SELECT 1").fetchone()
+        return Check(status="ok", detail=f"schema version {schema_version(conn)}")
+    except sqlite3.Error as error:
+        return Check(status="down", detail=str(error))
+
+
+async def check_influxdb(url: str) -> Check:
+    if not url:
+        return Check(status="not_configured")
+    try:
+        async with httpx.AsyncClient(timeout=1.0) as client:
+            response = await client.get(f"{url.rstrip('/')}/health")
+        if response.status_code == 200:
+            return Check(status="ok")
+        return Check(status="down", detail=f"HTTP {response.status_code}")
+    except httpx.HTTPError as error:
+        return Check(status="down", detail=type(error).__name__)
+
+
+async def check_mqtt(host: str, port: int) -> Check:
+    """Is the broker accepting TCP connections? (Whether the station daemon is
+    online is the retained .../status topic, read by the game API's MQTT client.)"""
+    if not host:
+        return Check(status="not_configured")
+    try:
+        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=1.0)
+        writer.close()
+        return Check(status="ok", detail=f"{host}:{port}")
+    except (OSError, asyncio.TimeoutError) as error:
+        return Check(status="down", detail=f"{host}:{port} {type(error).__name__}")
+
+
+@router.get(
+    "/health",
+    response_model=Health,
+    summary="Health of the API and its dependencies",
+    responses={503: {"model": Health, "description": "The game database is not available"}},
+)
+async def health(request: Request, response: Response) -> Health:
+    """`ok` when everything answers. `degraded` when an optional dependency
+    (InfluxDB, MQTT broker) is down: the game still works, maybe with void rounds. `down` (HTTP 503) when the game
+    database is not available."""
+    checks = {
+        "database": check_database(request.app.state.db),
+        "influxdb": await check_influxdb(request.app.state.settings.influxdb_url),
+        "mqtt": await check_mqtt(request.app.state.settings.mqtt_host, request.app.state.settings.mqtt_port),
+    }
+    if checks["database"].status == "down":
+        status, response.status_code = "down", 503
+    elif any(c.status == "down" for c in checks.values()):
+        status = "degraded"
+    else:
+        status = "ok"
+    return Health(status=status, version=__version__, checks=checks)

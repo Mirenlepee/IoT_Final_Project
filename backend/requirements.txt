@@ -1,0 +1,8 @@
+# Runtime dependencies of the API (backend/). Install into the venv:
+#     pip install -r requirements.txt
+# On the Pi, the station venv /opt/nature-guess/venv (docs/raspberry-pi-setup.md).
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic-settings>=2.4
+# HTTP client: /health checks InfluxDB; also used by FastAPI's TestClient.
+httpx>=0.27
