@@ -6,3 +6,4 @@ uvicorn[standard]>=0.30
 pydantic-settings>=2.4
 # HTTP client: /health checks InfluxDB; also used by FastAPI's TestClient.
 httpx>=0.27
+influxdb-client>=1.40

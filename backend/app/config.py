@@ -34,8 +34,21 @@ class Settings(BaseSettings):
 
     game_db_path: str = "/var/lib/nature-guess/game.db"
 
-    # InfluxDB is only checked by /health here; the readings endpoints are #26.
+    # InfluxDB (deploy/docker-compose.yml): /health and the readings endpoints (#26).
+    # The defaults are the development values of the Compose file.
     influxdb_url: str = "http://localhost:8086"
+    influxdb_token: str = "nature-guess-dev-token"
+    influxdb_org: str = "nature-guess"
+    influxdb_bucket: str = "sensor-data"
+
+    # Station whose readings the API serves (tag `device` in InfluxDB).
+    # The simulated daemon and scripts/seed_simulated_readings.py use the same id.
+    station_id: str = "station-01"
+    # /api/readings/latest looks this far back; older data counts as "no readings".
+    readings_latest_window_h: int = 24
+    # A value older than this is "stale" and not used for /api/conditions.
+    # The daemon publishes every 10 s (docs/architecture.md), so 5 min means it stopped.
+    readings_stale_after_s: int = 300
 
     # Local MQTT broker (deploy/docker-compose.yml), the same variables as the
     # station daemon (#17). /health checks that it accepts connections.
