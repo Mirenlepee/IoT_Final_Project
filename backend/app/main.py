@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app import __version__
 from app.config import Settings, get_settings
@@ -70,8 +72,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     # DEPENDENCY(#26, #27): app.include_router(readings.router, prefix="/api")
     #                       app.include_router(game.router, prefix="/api")
-    # DEPENDENCY(#28): serve the web UI from frontend/ at "/" (StaticFiles,
-    # html=True), registered last so it does not shadow /api, /docs or /health.
+    # The web UI (#28) at "/". Mounted last, so /api, /docs and /health win.
+    if settings.frontend_dir and Path(settings.frontend_dir, "index.html").exists():
+        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app
 
 

@@ -37,9 +37,13 @@ class Settings(BaseSettings):
     # InfluxDB is only checked by /health here; the readings endpoints are #26.
     influxdb_url: str = "http://localhost:8086"
 
-    # DEPENDENCY(#16, #17): the MQTT broker and the station daemon do not exist
-    # yet. When they do, add MQTT_HOST/MQTT_PORT/STATION_ID here and a check in
-    # app/routers/health.py.
+    # Local MQTT broker (deploy/docker-compose.yml), the same variables as the
+    # station daemon (#17). /health checks that it accepts connections.
+    mqtt_host: str = "127.0.0.1"
+    mqtt_port: int = 1883
+
+    # The web UI (#28) is served by the API at "/". Empty disables it.
+    frontend_dir: str = str(REPO_ROOT / "frontend")
 
 
 @lru_cache

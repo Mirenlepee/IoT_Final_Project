@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 from typing import Literal
 
@@ -49,6 +50,19 @@ async def check_influxdb(url: str) -> Check:
         return Check(status="down", detail=type(error).__name__)
 
 
+async def check_mqtt(host: str, port: int) -> Check:
+    """Is the broker accepting TCP connections? (Whether the station daemon is
+    online is the retained .../status topic, read by the game API's MQTT client.)"""
+    if not host:
+        return Check(status="not_configured")
+    try:
+        _, writer = await asyncio.wait_for(asyncio.open_connection(host, port), timeout=1.0)
+        writer.close()
+        return Check(status="ok", detail=f"{host}:{port}")
+    except (OSError, asyncio.TimeoutError) as error:
+        return Check(status="down", detail=f"{host}:{port} {type(error).__name__}")
+
+
 @router.get(
     "/health",
     response_model=Health,
@@ -57,15 +71,12 @@ async def check_influxdb(url: str) -> Check:
 )
 async def health(request: Request, response: Response) -> Health:
     """`ok` when everything answers. `degraded` when an optional dependency
-    (InfluxDB) is down: the game still works. `down` (HTTP 503) when the game
+    (InfluxDB, MQTT broker) is down: the game still works, maybe with void rounds. `down` (HTTP 503) when the game
     database is not available."""
     checks = {
         "database": check_database(request.app.state.db),
         "influxdb": await check_influxdb(request.app.state.settings.influxdb_url),
-        # DEPENDENCY(#16, #17): no MQTT broker/daemon yet. Add a check here that
-        # reports whether the API is connected to the broker and the retained
-        # .../status of the station is "online" (docs/architecture.md).
-        "mqtt": Check(status="not_configured", detail="pending #16, #17"),
+        "mqtt": await check_mqtt(request.app.state.settings.mqtt_host, request.app.state.settings.mqtt_port),
     }
     if checks["database"].status == "down":
         status, response.status_code = "down", 503

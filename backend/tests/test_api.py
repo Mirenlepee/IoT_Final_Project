@@ -7,6 +7,7 @@ import pytest
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
+from starlette.routing import Mount
 
 from app.config import Settings
 from app.export_openapi import openapi_json
@@ -21,6 +22,7 @@ def make_settings(tmp_path, **overrides):
     values = {
         "game_db_path": str(tmp_path / "game.db"),
         "influxdb_url": "",  # not configured: tests never depend on a running InfluxDB
+        "mqtt_host": "",     # same for the MQTT broker
         "cors_origins": [UI_ORIGIN],
         "log_level": "INFO",
     }
@@ -56,6 +58,11 @@ def add_test_routes(app):
         raise RuntimeError("secret internal detail")
 
     app.include_router(router)
+    # create_app mounts the web UI at "/" last; keep it last so it does not shadow these.
+    mounts = [r for r in app.router.routes if isinstance(r, Mount)]
+    for mount in mounts:
+        app.router.routes.remove(mount)
+        app.router.routes.append(mount)
 
 
 @pytest.fixture
@@ -78,6 +85,28 @@ def test_health_ok(client):
     assert body["checks"]["database"] == {"status": "ok", "detail": "schema version 1"}
     assert body["checks"]["influxdb"]["status"] == "not_configured"
     assert body["checks"]["mqtt"]["status"] == "not_configured"
+
+
+def test_health_degraded_when_the_mqtt_broker_is_down(tmp_path):
+    settings = make_settings(tmp_path, mqtt_host="127.0.0.1", mqtt_port=9)  # nothing listens there
+    with TestClient(create_app(settings)) as test_client:
+        body = test_client.get("/health").json()
+    assert body["status"] == "degraded"
+    assert body["checks"]["mqtt"]["status"] == "down"
+
+
+def test_health_mqtt_ok_when_the_broker_accepts_connections(tmp_path):
+    import socket
+
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen()
+    try:
+        settings = make_settings(tmp_path, mqtt_host="127.0.0.1", mqtt_port=server.getsockname()[1])
+        with TestClient(create_app(settings)) as test_client:
+            assert test_client.get("/health").json()["checks"]["mqtt"]["status"] == "ok"
+    finally:
+        server.close()
 
 
 def test_health_degraded_when_influxdb_is_down(tmp_path):
@@ -109,7 +138,8 @@ def test_database_file_is_created_and_migrated(tmp_path):
 def assert_error(response, status, code):
     assert response.status_code == status
     error = response.json()["error"]
-    assert set(error) == {"code", "message", "details", "request_id"}
+    # docs/api-contract.md: code and message always; details only when there are any.
+    assert {"code", "message", "request_id"} <= set(error) <= {"code", "message", "details", "request_id"}
     assert error["code"] == code
     assert error["request_id"]
     return error
@@ -125,8 +155,8 @@ def test_wrong_method_is_405(client):
 
 def test_validation_error_lists_the_fields(client):
     error = assert_error(client.post("/_test/validate", json={"difficulty": "hard"}), 422, "validation_error")
-    fields = {d["field"] for d in error["details"]}
-    assert fields == {"nickname", "difficulty"}
+    assert error["details"]["field"] in {"nickname", "difficulty"}
+    assert {e["field"] for e in error["details"]["errors"]} == {"nickname", "difficulty"}
 
 
 def test_domain_errors_are_mapped(client):
@@ -209,3 +239,23 @@ def test_settings_from_environment(monkeypatch):
     assert settings.game_db_path == "/tmp/x.db"
     assert settings.api_port == 9000
     assert settings.cors_origins == ["http://phone.local:8000"]
+
+
+# --- Web UI (#28) ---------------------------------------------------------------------------------------
+
+
+def test_web_ui_is_served_at_the_root(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "<html" in response.text.lower()
+    assert client.get("/js/api.js").status_code == 200
+
+
+def test_api_routes_win_over_the_web_ui(client):
+    assert client.get("/health").json()["status"] in {"ok", "degraded"}
+    assert client.get("/docs").status_code == 200
+
+
+def test_errors_without_details_leave_the_field_out(client):
+    error = client.get("/_test/conflict").json()["error"]
+    assert "details" not in error
