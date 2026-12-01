@@ -82,7 +82,7 @@ flowchart LR
 | Time-series store | InfluxDB 2.7, bucket `sensor-data` | Pi, Docker | Compose | #12 |
 | Dashboards | Grafana 11 | Pi, Docker | Compose | #12, #19, #20 |
 | REST API + game logic | FastAPI + Uvicorn, `backend/game` (#23) | Pi, native venv | systemd | #25–#27 |
-| Game database | SQLite file `/var/lib/nature-guess/game.db` | Pi | (file used by the API) | #24 |
+| Game database | SQLite file `/var/lib/nature-guess/game.db` ([schema](#game-database-sqlite)) | Pi | (file used by the API) | #24 |
 | Web UI | Static HTML/CSS/JS, served by the API | Built into the API, runs in the player's browser | — | #28, #33, #34 |
 | Analytics and alerts | Python scripts | Pi, native venv | cron / systemd timers | #36, #38 |
 | External data | Open Data Euskadi, Open-Meteo, OSM | Internet, called by the API | — | #30, #37 |
@@ -277,6 +277,132 @@ on it. Example: [`schemas/examples/sensor-reading.json`](schemas/examples/sensor
   `unavailable`).
 - Adding an optional field is not a breaking change (`v` stays 1). Removing or
   renaming one, or changing a unit, is a breaking change (`v: 2` and `v2` topics).
+
+## Game database (SQLite)
+
+The game data (not time series) lives in one SQLite file on the Pi, path from
+`GAME_DB_PATH` (default `/var/lib/nature-guess/game.db`). Code:
+[`backend/storage/`](../backend/storage/) (#24). The API (#27) uses only the
+`GameRepository` methods, never raw SQL.
+
+### Pending dependencies
+
+Search the code for `DEPENDENCY(#` to find each hook point.
+
+| Issue | What is missing | Hook point | What to do |
+|-------|-----------------|------------|------------|
+| **#40** systemd/cron | Nothing runs the daily backup yet | [`storage/backup.py`](../backend/storage/backup.py) (the crontab line is in its docstring) | Add the cron job, and run `python -m storage.init_db` once at install time |
+| **#27** Game API | No endpoints use the repository yet | `GameRepository` | Call `abandon_stale_sessions()` before reading the leaderboard (or every few minutes), and pass `day_bounds(today)` for the "today" views |
+| Team | The play spots are a proposal of 5 parks from the OSM list (#30) | [`storage/seed/spots.json`](../backend/storage/seed/spots.json) | Confirm or change them, then re-run `init_db` (spots are updated in place) |
+
+### Schema
+
+```mermaid
+erDiagram
+    players ||--o{ sessions : plays
+    spots ||--o{ sessions : "played at"
+    sessions ||--|{ rounds : has
+    players {
+        INTEGER id PK
+        TEXT nickname UK "3-16 chars, case-insensitive"
+        TEXT created_at
+    }
+    spots {
+        TEXT id PK "slug = spot_id of the readings"
+        TEXT name
+        REAL lat
+        REAL lon
+        TEXT osm_id "optional, e.g. way/28192022"
+        TEXT created_at
+    }
+    sessions {
+        INTEGER id PK
+        INTEGER player_id FK
+        TEXT spot_id FK
+        TEXT difficulty "easy | normal | hard"
+        TEXT question_order "JSON array"
+        TEXT status "active | finished | abandoned"
+        TEXT started_at
+        TEXT finished_at "set only when finished"
+        INTEGER total
+        INTEGER whisperer_count
+        INTEGER best_streak
+    }
+    rounds {
+        INTEGER id PK
+        INTEGER session_id FK
+        INTEGER round_number "1..N, unique per session"
+        TEXT question
+        REAL guess
+        REAL actual "NULL = void round"
+        INTEGER void
+        INTEGER base_score "0-100"
+        INTEGER hit
+        INTEGER whisperer
+        INTEGER streak
+        REAL multiplier
+        INTEGER bonus
+        INTEGER points
+        TEXT created_at
+    }
+```
+
+- **One row per round** stores everything `game.GameSession.play()` returns,
+  so a session can be replayed or audited. The issue's "rounds/guesses" are
+  one table. The spot of a round is the spot of its session.
+- **The session summary** (`total`, `whisperer_count`, `best_streak`) is
+  computed from its rounds by SQL when the session finishes. The leaderboard
+  reads it without summing rounds every time.
+- **Constraints in the database**, not only in Python: nickname length and
+  case-insensitive uniqueness, spot slug and coordinates, allowed difficulty,
+  question and status values, `finished_at` set only when finished, and
+  `actual` NULL only when the round is void. Foreign keys are on
+  (`PRAGMA foreign_keys = ON`). Deleting a player deletes their sessions and
+  rounds (the keeper's tool for offensive nicknames).
+- **Timestamps** are UTC text `2026-11-17T09:15:00.000Z`, the same format as
+  the readings. They compare correctly as text.
+- **WAL mode:** reading the leaderboard does not block saving a round, and
+  backups can run while the API is up.
+
+### Leaderboard query
+
+One query serves the four views of the game design (all spots or one spot ×
+all-time or today):
+
+1. Only **finished** sessions, filtered by `spot_id` and by `finished_at` in
+   `[since, until)`. "Today" is the **Europe/Madrid** calendar day, converted
+   to UTC by `day_bounds()`.
+2. The **best session of each player** in that view (window function
+   `ROW_NUMBER() OVER (PARTITION BY player_id …)`).
+3. Ranked by total, then Nature Whisperer rounds, then the earlier finish.
+
+`leaderboard(limit=10)` gives the top 10 and `leaderboard_position(nickname)`
+gives the player's own rank to show below it. Indexes:
+`sessions(status, finished_at, spot_id)` and `sessions(player_id, started_at)`.
+
+Sessions still `active` 15 minutes after their start are marked `abandoned` by
+`abandon_stale_sessions()`. They stay in the player's history and never reach
+the leaderboard.
+
+### Migrations
+
+- Numbered SQL files in `backend/storage/migrations/` (`0001_initial.sql`, …).
+- The applied version is SQLite's `PRAGMA user_version`. `connect()` applies
+  any newer file, each in one transaction with its version bump.
+- **Never edit a migration that is already merged.** Add the next number.
+- `python -m storage.init_db` (from `backend/`) creates or migrates the file
+  and loads the spots. It can be run again safely.
+
+### Backups
+
+- `python -m storage.backup --dest /var/backups/nature-guess --keep 14` writes
+  `game-YYYYMMDD-HHMMSS.db` with SQLite's **online backup API**, which is safe
+  while the API writes. A plain file copy could catch a half-written page.
+- It keeps the newest 14 copies and deletes the rest.
+- It runs **daily at 03:15 by cron**, added in #40 (see the table above).
+- To restore: stop the API, replace `game.db` with a copy, start the API.
+- The SD card is a single point of failure. For the demo, also copy the
+  latest backup to a laptop (`scp`) before going to the park.
 
 ## Decision records
 

@@ -1,0 +1,7 @@
+[
+  {"id": "dona-casilda", "name": "Parque de Doña Casilda de Iturrizar", "lat": 43.2657937, "lon": -2.941587, "osm_id": "way/28192022"},
+  {"id": "europa", "name": "Parque Europa", "lat": 43.2538482, "lon": -2.9047895, "osm_id": "way/39021466"},
+  {"id": "etxebarria", "name": "Parque Etxebarria", "lat": 43.2620088, "lon": -2.9192213, "osm_id": "way/28503540"},
+  {"id": "miribilla", "name": "Parque Miribilla", "lat": 43.2528937, "lon": -2.9278927, "osm_id": "way/41415864"},
+  {"id": "artxanda", "name": "Parque Mirador de Artxanda", "lat": 43.2745115, "lon": -2.9212222, "osm_id": "way/162448170"}
+]
