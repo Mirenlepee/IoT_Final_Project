@@ -108,10 +108,11 @@ verdict:
 
 A test checks that the colours and the verdict agree at every edge.
 
-### Actuator rules (#22), proposal
+### Actuator rules (#22)
 
-The station has one **red LED** (in the LED button) and a **buzzer** (see
-`docs/hardware.md`), so the verdict uses few signals:
+Implemented in [actuator-rules.md](actuator-rules.md), with hysteresis and a
+sound cooldown. The station has one **red LED** (in the LED button) and a
+**buzzer** (see `docs/hardware.md`), so the verdict uses few signals:
 
 | Verdict | LED | Buzzer |
 |---------|-----|--------|

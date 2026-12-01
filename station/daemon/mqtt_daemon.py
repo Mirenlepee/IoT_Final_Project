@@ -47,6 +47,8 @@ class DaemonConfig:
     mqtt_password: str | None = None
     sample_count: int = 5
     health_interval_s: float = 60.0
+    # Actuator rules (#22): walk conditions drive the LED and the buzzer.
+    rules_enabled: bool = True
     sensor: StationConfig = field(default_factory=StationConfig)
 
     @classmethod
@@ -63,6 +65,7 @@ class DaemonConfig:
             mqtt_password=password,
             sample_count=int(env.get("STATION_SAMPLE_COUNT", "5")),
             health_interval_s=float(env.get("STATION_HEALTH_INTERVAL_S", "60")),
+            rules_enabled=env.get("STATION_RULES", "1").strip().lower() not in ("0", "false", "no", "off"),
             sensor=StationConfig.from_env(env),
         )
         if config.sample_count < 1:
@@ -75,12 +78,34 @@ class DaemonConfig:
 class StationDaemon:
     """Hardware sampler and MQTT message handler."""
 
-    def __init__(self, config: DaemonConfig, sensors: Mapping[str, Any] | None = None):
+    def __init__(self, config: DaemonConfig, sensors: Mapping[str, Any] | None = None, rules: Any = None):
         self.config = config
         self.sensors = dict(sensors or build_all(config.sensor))
         self.seq = 0
         self._stop = Event()
         self._mqtt = None
+        # Actuator rules (#22). Tests pass their own; None + rules_enabled builds the real ones.
+        self.rules = rules if rules is not None else self._build_rules()
+
+    def _build_rules(self) -> Any:
+        if not self.config.rules_enabled:
+            return None
+        try:
+            from station.rules.hook import ConditionsRules
+
+            return ConditionsRules.for_station(simulated=self.config.sensor.mode == "simulated")
+        except Exception as exc:  # noqa: BLE001 - the rules must never stop the telemetry
+            logger.warning("Actuator rules disabled: %s", exc)
+            return None
+
+    def apply_rules(self, reading: dict[str, Any]) -> None:
+        """Feed a reading to the actuator rules; a failure is logged, never raised."""
+        if self.rules is None:
+            return
+        try:
+            self.rules.on_reading(reading)
+        except Exception:  # noqa: BLE001 - a broken LED must not stop the telemetry
+            logger.exception("Actuator rules failed on reading %s", reading.get("seq"))
 
     def build_reading(self) -> dict[str, Any]:
         values: dict[str, float | None] = {
@@ -137,6 +162,8 @@ class StationDaemon:
         self._stop.set()
         for sensor in self.sensors.values():
             sensor.close()
+        if self.rules is not None:
+            self.rules.close()
 
     def run(self) -> int:
         try:
@@ -214,6 +241,7 @@ class StationDaemon:
             while not self._stop.wait(timeout=self.config.sensor.sample_interval_s):
                 reading = self.build_reading()
                 client.publish(f"{base_topic}/telemetry", json.dumps(reading), qos=0)
+                self.apply_rules(reading)
 
                 now = time.monotonic()
                 if now - last_health >= self.config.health_interval_s:

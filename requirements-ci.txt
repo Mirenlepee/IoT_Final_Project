@@ -8,6 +8,9 @@
 # smbus2, paho-mqtt…) are imported only when hardware is used, so the tests run
 # on any computer. Versions are pinned so a new release cannot turn CI red on
 # its own; raise them in a pull request.
+# Actuator rules (station/rules, #22): gpiozero is pure Python and its tests use
+# gpiozero's mock pins, so the real GPIO code is tested without a Pi.
+gpiozero==2.0.1
 pytest==8.3.5
 ruff==0.17.6
 # REST API (backend/app, #25): its tests run the FastAPI app in-process
