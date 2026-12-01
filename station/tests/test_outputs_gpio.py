@@ -7,8 +7,8 @@ import pytest
 gpiozero = pytest.importorskip("gpiozero")
 from gpiozero.pins.mock import MockFactory  # noqa: E402
 
-from rules import GpioActuators, RuleEngine  # noqa: E402
-from rules.outputs import BUZZER_PIN, LED_PIN  # noqa: E402
+from station.rules import GpioActuators, RuleEngine  # noqa: E402
+from station.rules.outputs import BUZZER_PIN, LED_PIN  # noqa: E402
 
 
 @pytest.fixture

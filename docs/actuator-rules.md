@@ -10,9 +10,10 @@ Code: [`station/rules/`](../station/rules/) · Tests:
 
 ## Pending dependencies
 
-> **This feature is complete and tested, but not wired into the station yet.**
-> It depends on issues that are not done. Every place that has to change is
-> marked in the code with **`DEPENDENCY(#N)`**. Find them with:
+> The rules run inside the station daemon (#17) on every reading: covering the
+> light sensor or warming the temperature sensor drives the LED and the buzzer.
+> A few improvements depend on issues that are not done. Every place that has
+> to change is marked in the code with **`DEPENDENCY(#N)`**:
 >
 > ```bash
 > git grep -n "DEPENDENCY(#"
@@ -20,15 +21,22 @@ Code: [`station/rules/`](../station/rules/) · Tests:
 
 | Issue | What is missing | Hook point | What to do when it is done |
 |-------|-----------------|------------|-----------------------------|
-| **#17** Sensor daemon | The daemon does not exist, so nothing calls the rules yet | [`station/rules/hook.py`](../station/rules/hook.py) → `ConditionsRules` | At start-up: `conditions_rules = ConditionsRules.for_station(simulated=...)`. After every reading: `conditions_rules.on_reading(reading)`. That is all |
-| **#14** Sensor abstraction | No real readings yet | `rules_demo.py` feeds scripted readings | Nothing in `rules/`: the daemon passes the readings of #14. Then check the Definition of Done on the Pi (see below) |
 | **#10** LED and buzzer drivers | No drivers in `station/actuators/` yet; it is not known whether the buzzer is active or passive | [`station/rules/outputs.py`](../station/rules/outputs.py) → `GpioActuators` | Make `GpioActuators` call the #10 drivers instead of opening GPIO5/GPIO18 itself. Use `TonalBuzzer` if the buzzer is passive |
-| **#17 / #40** Deployment | The backend (where `classify` lives, #21) is not installed in the station's venv | `hook.py` → `_import_classify()` adds `backend/` to `sys.path` | `pip install -e backend` in `/opt/nature-guess/venv` and delete the fallback |
+| **#40** Deployment | The backend (where `classify` lives, #21) is not installed in the station's venv | [`station/rules/hook.py`](../station/rules/hook.py) → `_import_classify()` adds `backend/` to `sys.path` | `pip install -e backend` in `/opt/nature-guess/venv` and delete the fallback |
 | **#35** Game feedback | While a round is revealed, the game must have priority over the conditions signal | `hook.py` → `on_reading()` | Add `pause()`/`resume()` to `RuleEngine` and skip updates while paused. On resume, re-apply the active rule's LED |
 | **#37** External data | The air-quality index and the UV forecast are not passed to `classify` | `hook.py` → `on_reading()` | Pass `air_quality=` and `uv_index=` when the station has them |
 
-**Merge order:** this branch is built on top of #21 (`feature/21-walk-conditions`),
-because the rules use its `classify()`. Merge #21 first.
+### In the daemon
+
+`station/daemon/mqtt_daemon.py` builds one `ConditionsRules` at start-up and
+calls it after publishing each telemetry reading:
+
+- `STATION_RULES=0` turns the rules off (default on).
+- With `STATION_SENSOR_MODE=simulated` the outputs are simulated and only
+  logged. On the Pi they are the real GPIO pins; if those cannot be opened
+  (missing library, pin in use) the rules keep running with simulated outputs
+  and a warning in the log.
+- A failure in the rules is logged and never stops the telemetry.
 
 ## How it works
 
@@ -111,12 +119,10 @@ The first reading after start-up is applied at once.
 ## Running it
 
 ```bash
-# Tests (laptop, no hardware: the GPIO code runs on gpiozero's mock pins)
-cd station
-python -m venv .venv
-.venv/Scripts/activate            # Windows; Linux/macOS: source .venv/bin/activate
-pip install pytest gpiozero
-pytest
+# Tests, from the repository root (laptop, no hardware: the GPIO code runs on
+# gpiozero's mock pins). requirements-ci.txt has everything, gpiozero included.
+pip install -r requirements-ci.txt
+python -m pytest station/tests
 
 # Demo with simulated LED and buzzer (from the repository root)
 python station/scripts/rules_demo.py
@@ -131,14 +137,15 @@ buzzer react as in the table above.
 
 ## Definition of Done: check on the Pi
 
-**Pending #14 and #17** (see the table above). Once the daemon calls
-`on_reading()` with real readings:
+With the hardware wired as in [hardware.md](hardware.md):
 
-1. Start the daemon on the Pi. In good conditions the LED is off.
+1. Start the daemon on the Pi
+   (`/opt/nature-guess/venv/bin/python -m station.daemon.mqtt_daemon`, see
+   `station/README.md`). In good conditions the LED is off.
 2. **Cover the light sensor** with a hand. After about 20 s the LED turns on
    and the buzzer beeps twice. The log shows `rule poor triggered ... dark_poor`.
 3. Uncover it. After about 60 s the LED turns off.
 4. **Warm the temperature sensor** (hold it in your fingers or blow warm air)
    above 30 °C. The LED turns on. The beep is skipped if less than 10 minutes
    have passed since the previous one, and the log says `cooldown`.
-5. Paste the log lines in the pull request that wires the daemon.
+5. Paste the log lines in the pull request.

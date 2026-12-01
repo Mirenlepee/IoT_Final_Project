@@ -1,10 +1,9 @@
 """Demo of the actuator rules (#22): "cover the light sensor" with scripted readings.
 
-DEPENDENCY(#14, #17): the sensor abstraction and the daemon do not exist yet,
-so this script feeds scripted readings instead of real ones. Once the daemon
-calls ``ConditionsRules.on_reading()`` with real readings, the Definition of
-Done of #22 is checked by covering the real light sensor (or warming the
-temperature sensor) and this demo is only needed for development.
+The station daemon (#17) runs these rules on every real reading. This script
+feeds scripted readings instead, to see the rules without sensors or without
+waiting: the Definition of Done of #22 is checked with the daemon, by covering
+the real light sensor or warming the temperature sensor (docs/actuator-rules.md).
 
     # Laptop: simulated LED and buzzer, printed in the log
     python station/scripts/rules_demo.py
@@ -21,10 +20,10 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # station/
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repository root
 
-from rules import GpioActuators, RecordingActuators, RuleEngine, Timing  # noqa: E402
-from rules.hook import ConditionsRules  # noqa: E402
+from station.rules import GpioActuators, RecordingActuators, RuleEngine, Timing  # noqa: E402
+from station.rules.hook import ConditionsRules  # noqa: E402
 
 DAYLIGHT, COVERED = 20_000.0, 30.0
 

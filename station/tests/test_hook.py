@@ -1,7 +1,7 @@
 """The daemon integration point: reading -> verdict (#21) -> rules -> outputs."""
 
-from rules import RecordingActuators, RuleEngine, Timing
-from rules.hook import ConditionsRules
+from station.rules import RecordingActuators, RuleEngine, Timing
+from station.rules.hook import ConditionsRules
 
 
 def reading(light=20000.0, temperature=18.0, humidity=60.0):

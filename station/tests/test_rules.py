@@ -4,7 +4,7 @@ import logging
 
 import pytest
 
-from rules import (
+from station.rules import (
     DEFAULT_RULES_CONFIG,
     RecordingActuators,
     Rule,

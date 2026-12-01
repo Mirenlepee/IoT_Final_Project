@@ -1,29 +1,19 @@
 """Integration point between the station daemon and the actuator rules (#22).
 
-This is the ONLY thing the daemon needs to call:
+The daemon (station/daemon/mqtt_daemon.py, #17) creates one ``ConditionsRules``
+at start-up and calls ``on_reading(reading)`` after every telemetry reading:
 
-    from rules.hook import ConditionsRules
-
-    conditions_rules = ConditionsRules.for_station(simulated=args.simulated)
-    ...
-    # in the sampling loop, after building each reading (docs/schemas):
-    conditions_rules.on_reading(reading)
+    rules = ConditionsRules.for_station(simulated=...)
+    rules.on_reading(reading)          # reading follows docs/schemas/sensor-reading
 
 ``on_reading`` classifies the reading with the walk-conditions verdict (#21)
 and feeds the rule engine, which drives the LED and the buzzer. It never
 blocks and never raises because of the hardware.
 
 Pending dependencies (search the code for ``DEPENDENCY(#``; full table in
-docs/actuator-rules.md):
-
-- #17 sensor daemon: does not exist yet. It must create one ``ConditionsRules``
-  at start-up and call ``on_reading`` after every reading.
-- #14 sensor abstraction: real readings will come from it. Until then the demo
-  (station/scripts/rules_demo.py) feeds scripted readings.
-- #10 LED and buzzer drivers: ``GpioActuators`` creates its own gpiozero
-  devices; it should delegate to the #10 drivers when they exist.
-- #35 game feedback: while a round is revealed, the game should take the LED
-  and buzzer. The engine has no pause yet.
+docs/actuator-rules.md): the LED and buzzer drivers (#10), deployment of the
+backend package on the Pi (#40), game feedback priority (#35) and external
+data (#37).
 """
 
 from __future__ import annotations
@@ -42,10 +32,10 @@ log = logging.getLogger("station.rules")
 def _import_classify():
     """Import ``classify`` from the backend's ``conditions`` package (#21).
 
-    DEPENDENCY(#17, #40): the backend is not installed as a package in the
-    station's venv yet, so when the import fails we add ``backend/`` of this
-    repository to ``sys.path``. Once the daemon is deployed (#40), install the
-    backend in the venv (``pip install -e backend``) and delete this fallback.
+    DEPENDENCY(#40): the backend is not installed as a package in the station's
+    venv yet, so when the import fails we add ``backend/`` of this repository to
+    ``sys.path``. When the deployment issue installs it
+    (``pip install -e backend``), delete this fallback.
     """
     try:
         from conditions import classify
@@ -65,18 +55,28 @@ class ConditionsRules:
 
     @classmethod
     def for_station(cls, simulated: bool) -> "ConditionsRules":
-        """Rules with the right outputs: fake ones in simulated mode, GPIO on the Pi.
+        """Rules with the right outputs: GPIO on the Pi, fake ones otherwise.
+
+        If the GPIO outputs cannot be opened (a laptop, a missing library, a pin
+        in use), the rules still run with fake outputs and say so in the log,
+        like the sensors fall back to simulated values in ``auto`` mode.
 
         DEPENDENCY(#10): ``GpioActuators`` should wrap the #10 drivers instead
         of opening the pins itself (see rules/outputs.py).
         """
-        actuators: Actuators = RecordingActuators() if simulated else GpioActuators()
+        actuators: Actuators
+        if simulated:
+            actuators = RecordingActuators()
+        else:
+            try:
+                actuators = GpioActuators()
+            except Exception as error:  # noqa: BLE001 - ImportError, pin factory errors...
+                log.warning("LED/buzzer not available (%s): rules run with simulated outputs", error)
+                actuators = RecordingActuators()
         return cls(RuleEngine(actuators))
 
     def on_reading(self, reading: Mapping) -> Trigger | None:
-        """Call after every reading. ``reading`` follows docs/schemas/sensor-reading.
-
-        Returns the trigger when the actuators changed, ``None`` otherwise.
+        """Call after every reading. Returns the trigger when the actuators changed.
 
         DEPENDENCY(#37): the air-quality index and the UV forecast are not
         passed yet; when the external data is available on the station, pass
@@ -87,3 +87,9 @@ class ConditionsRules:
         """
         verdict = self._classify(reading)
         return self.engine.update(verdict.level.value, [r.code for r in verdict.reasons])
+
+    def close(self) -> None:
+        """Switch the LED and buzzer off and release the pins."""
+        close = getattr(self.engine.actuators, "close", None)
+        if close:
+            close()
