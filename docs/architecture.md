@@ -11,7 +11,8 @@ ingestion (#18), the API (#25–#27) and the UI (#28) be built in parallel. Chan
 them only through a pull request reviewed by the whole team.
 
 Related documents: [hardware](hardware.md) (#6), [Raspberry Pi setup](raspberry-pi-setup.md) (#5),
-[game design](game-design.md) (#4), [external data](external-data.md) (#30).
+[game design](game-design.md) (#4), [game API contract](api-contract.md) (#27, #28),
+[external data](external-data.md) (#30).
 
 ## Overview
 
@@ -177,7 +178,7 @@ sequenceDiagram
     U->>A: POST /api/sessions {nickname, difficulty}
     A->>Q: upsert player, insert session (question order)
     A-->>U: session id + first question
-    U->>A: POST /api/sessions/{id}/guesses {value}
+    U->>A: POST /api/sessions/{id}/guesses {question, value}
     A->>A: validate guess (422 if invalid)
     A->>B: publish .../cmd/measure {request_id, quantity}
     B->>D: deliver
@@ -205,8 +206,9 @@ sequenceDiagram
 - Readings for the "conditions" and history screens (#26) come from InfluxDB,
   not from MQTT.
 
-The exact endpoints are defined in #25–#27 and published as OpenAPI (#43). The
-two above only illustrate the flow.
+The exact endpoints, bodies and errors of the game are in the
+[game API contract](api-contract.md), and the API publishes them as OpenAPI
+(#43).
 
 ## MQTT topics
 

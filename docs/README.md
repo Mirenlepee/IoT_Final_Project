@@ -14,6 +14,7 @@ product backlog.
 | [architecture.md](architecture.md) | Components, where they run, telemetry and game flows, MQTT topics, sensor reading JSON and decision records (#13) |
 | [schemas/](schemas/) | JSON Schema of the sensor reading and an example |
 | [game-design.md](game-design.md) | Game rules, scoring and worked examples (#4) |
+| [api-contract.md](api-contract.md) | HTTP contract of the game endpoints shared by the API and the web UI: sessions, guesses, leaderboard, errors (#27, #28) |
 | [external-data.md](external-data.md) | Third-party data sources and how to call them (#30) |
 | [product-backlog.md](product-backlog.md) | Personas, user stories and MVP scope (#3) |
 | [project-board.md](project-board.md) | Project board rules and views (#2) |
