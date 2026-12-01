@@ -63,6 +63,15 @@ async def check_mqtt(host: str, port: int) -> Check:
         return Check(status="down", detail=f"{host}:{port} {type(error).__name__}")
 
 
+def check_station(link) -> Check:
+    """The station daemon's retained .../status, as seen by the API's MQTT link."""
+    if link is None:
+        return Check(status="not_configured")
+    if link.station_state == "online":
+        return Check(status="ok", detail="online")
+    return Check(status="down", detail=link.station_state or "no status received")
+
+
 @router.get(
     "/health",
     response_model=Health,
@@ -71,12 +80,14 @@ async def check_mqtt(host: str, port: int) -> Check:
 )
 async def health(request: Request, response: Response) -> Health:
     """`ok` when everything answers. `degraded` when an optional dependency
-    (InfluxDB, MQTT broker) is down: the game still works, maybe with void rounds. `down` (HTTP 503) when the game
+    (InfluxDB, MQTT broker, station daemon) is down: the game still works, maybe
+    with void rounds. `down` (HTTP 503) when the game
     database is not available."""
     checks = {
         "database": check_database(request.app.state.db),
         "influxdb": await check_influxdb(request.app.state.settings.influxdb_url),
         "mqtt": await check_mqtt(request.app.state.settings.mqtt_host, request.app.state.settings.mqtt_port),
+        "station": check_station(getattr(request.app.state, "mqtt", None)),
     }
     if checks["database"].status == "down":
         status, response.status_code = "down", 503

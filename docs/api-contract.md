@@ -272,10 +272,13 @@ accepted for the MVP: there are no accounts or prizes, and the leaderboard is a
 friendly one. If it becomes a problem, the readings endpoints could be limited to
 the station keeper.
 
-## Open points
+## Resolved points
 
-| Question | For |
-|----------|-----|
-| Confirm this contract, and that the error shape above is the one of #25 | #27 and #25 (Lucas) |
-| Shape of `reasons` in `/api/conditions` | #21 and #26 |
-| Does the leaderboard `today` view need the Europe/Madrid conversion on the API side or in SQL? | #24 |
+| Question | Answer |
+|----------|--------|
+| Confirm this contract, and that the error shape above is the one of #25 | Implemented as written in #27 (`backend/app/routers/game.py`). #25 uses this error shape. It adds two optional fields the UI can ignore: `request_id` (also in the `X-Request-ID` header and the log) and, for `validation_error`, `details.errors` with every invalid field |
+| Shape of `reasons` in `/api/conditions` | Defined by #21 in [conditions.md](conditions.md): `{factor, level, code, message, value}`, poor reasons first, with a stable `code` for translations |
+| Does the leaderboard `today` view need the Europe/Madrid conversion on the API side or in SQL? | API side: `storage.day_bounds()` converts the Madrid calendar day to a UTC range, and SQL compares the stored UTC timestamps (#24) |
+
+Session ids are 8 random hex characters (`5f0c1e0a`), not the database key, so a
+session cannot be guessed and answered by someone else.
