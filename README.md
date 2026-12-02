@@ -102,6 +102,133 @@ that one of these commands fails: run it, fix it and push again.
 Configuration values (passwords, tokens) live in a local `.env` file that is
 never committed. Copy [`.env.example`](.env.example) to `.env` and adjust it.
 
+## Demo on the Raspberry Pi
+
+Everything runs on the Pi (station, MQTT, InfluxDB, Grafana, API and web UI). A
+laptop and a phone on the same network only need a browser. Go through these
+steps **on the station before the day of the demo**.
+
+### 1. Prepare the Pi (once, with internet)
+
+Start from a Pi set up as in the
+[setup guide](docs/raspberry-pi-setup.md) (user `station`, host `pi`).
+
+```bash
+ssh station@pi.local
+git clone https://github.com/Mirenlepee/IoT_Final_Project.git
+cd IoT_Final_Project                          # if it was already there: git switch main && git pull
+./station/scripts/provision_pi.sh
+
+curl -fsSL https://get.docker.com | sudo sh   # Docker, with Compose
+sudo usermod -aG docker $USER
+sudo reboot                                   # so that the new groups apply
+```
+
+Connect again and finish:
+
+```bash
+ssh station@pi.local
+cd IoT_Final_Project
+/opt/nature-guess/venv/bin/pip install -r backend/requirements.txt
+docker compose -f deploy/docker-compose.yml pull
+```
+
+The repository is private, so `git clone` asks for a GitHub token or SSH key.
+Without one, copy your clone from the laptop instead, from its root:
+`rsync -a --exclude .git --exclude .venv --exclude .env ./ station@pi.local:IoT_Final_Project/`
+
+### 2. Wire and check the sensors
+
+Power the Pi off before plugging anything ([wiring](docs/hardware.md)):
+
+| Module | Port |
+|--------|------|
+| Light sensor | `A0` |
+| Temperature and humidity | `D22` |
+| Ultrasonic ranger | `D16` |
+| Red LED button | `D5` |
+| Buzzer | `D18` |
+
+```bash
+/opt/nature-guess/venv/bin/python station/scripts/check_env.py --strict
+```
+
+The light, temperature and humidity, and ultrasonic lines must say `[ ok ]`.
+Without a [light calibration](station/README.md#light-calibration) the lux
+values are only approximate.
+
+### 3. Start (15 minutes before, so that Grafana has a curve to show)
+
+Three SSH terminals:
+
+```bash
+# Terminal 1: Mosquitto, Telegraf, InfluxDB, Grafana
+cd ~/IoT_Final_Project
+docker compose -f deploy/docker-compose.yml up -d
+
+# Terminal 2: the station
+cd ~/IoT_Final_Project
+STATION_SAMPLE_INTERVAL_S=5 /opt/nature-guess/venv/bin/python -m station.daemon.mqtt_daemon --mode hardware
+
+# Terminal 3: API and web UI
+cd ~/IoT_Final_Project/backend
+export GAME_DB_PATH=data/demo.db              # delete the file to empty the leaderboard
+/opt/nature-guess/venv/bin/python -m storage.init_db
+/opt/nature-guess/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log
+```
+
+Check, in a fourth terminal:
+
+```bash
+curl -s http://127.0.0.1:8000/health          # "status":"ok"
+docker exec nature-guess-mosquitto mosquitto_sub -t 'nature-guess/v1/+/telemetry' -v
+```
+
+Each message must say `"simulated": false` and have `ok` for the four values.
+
+### 4. Open it from the laptop and the phone
+
+| What | Address |
+|------|---------|
+| Game | `http://pi.local:8000/` |
+| Grafana (`admin` / `admin` unless `.env` says otherwise) | `http://pi.local:3000/d/nature-guess?from=now-15m&to=now&refresh=10s` |
+| API documentation | `http://pi.local:8000/docs` |
+
+If `pi.local` does not resolve (common on phones), run `hostname -I` on the Pi
+and use that address.
+
+**Network:** do not count on the university Wi-Fi, which may not let devices see
+each other. Use a phone's hotspot: it also gives the Pi internet to set its
+clock. Teach it to the Pi beforehand:
+
+```bash
+sudo nmcli connection add type wifi ifname wlan0 con-name demo ssid '<hotspot-name>' \
+  wifi-sec.key-mgmt wpa-psk wifi-sec.psk '<hotspot-password>'
+```
+
+### 5. Show the actuators
+
+Cover the light sensor with a hand: after about 10 s the LED turns on and the
+buzzer beeps twice ([rules](docs/actuator-rules.md)). The same beep sounds at
+most once every 10 minutes, so **restart the station after rehearsing**.
+
+### 6. Stop
+
+`Ctrl+C` in terminals 2 and 3, then
+`docker compose -f deploy/docker-compose.yml stop` and `sudo shutdown -h now`.
+
+### If something fails
+
+| Symptom | What to do |
+|---------|------------|
+| A value is `null` or not `ok` in the messages | Check that sensor's cable and port, then run `check_env.py` |
+| "No reading this time" in the game | The station is not running, or that sensor is not `ok` |
+| The station stops at start-up | Read the error and run `check_env.py`. Last resort: `--mode simulated`, and say so |
+| Port 1883 already in use | `sudo systemctl disable --now mosquitto` (a Mosquitto outside Docker) |
+| `permission denied` from Docker | Log out and in after `usermod` |
+| Grafana is empty | Check the Pi's clock with `date`, or widen the time range |
+| A container keeps restarting | `docker compose -f deploy/docker-compose.yml logs <name>` |
+
 ## Data visualization
 
 This part of the project validates environmental data visualization with
