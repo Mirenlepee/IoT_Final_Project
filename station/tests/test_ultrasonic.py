@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from station.daemon.mqtt_daemon import classify_error
 from station.sensors import StationConfig, build_sensor
 from station.sensors.ultrasonic import GroveRanger, UltrasonicSensor, echo_us_to_cm
 
@@ -154,4 +155,6 @@ def test_a_silent_line_is_an_invalid_reading(mock_pins):
     sensor = UltrasonicSensor(pin=16)  # mock pins never answer
     reading = sensor.read()
     assert not reading.valid and "no echo" in reading.error
+    # An unplugged sensor is a fault, not "nothing within range".
+    assert classify_error(reading.error) == "error"
     sensor.close()

@@ -19,8 +19,8 @@ from .base import Reading, median
 
 MIN_CM = 2.0
 MAX_CM = 400.0
-# Round-trip time for 1 cm at ~343 m/s is about 58 us. gpiozero does the timing
-# for us; this helper documents the conversion and is used by the unit tests.
+# Round-trip time for 1 cm at ~343 m/s is about 58 us. GroveRanger times the
+# echo pulse and converts it with this.
 US_PER_CM = 58.0
 # How long to wait for the echo to begin, and for it to end. 400 cm is about
 # 23 ms of echo; a longer one means there is nothing in range.
@@ -67,7 +67,7 @@ class GroveRanger:
         pin.state = False
         pin.function = "input"
 
-        started = self._wait_while(pin, False, ECHO_START_TIMEOUT_NS, "no echo from the ranger")
+        started = self._wait_while(pin, False, ECHO_START_TIMEOUT_NS, "no echo from the sensor")
         ended = self._wait_while(pin, True, ECHO_TIMEOUT_NS, "echo too long: nothing in range")
         return echo_us_to_cm((ended - started) / 1000) / 100
 
