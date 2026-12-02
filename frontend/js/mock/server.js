@@ -1,5 +1,5 @@
 // Development stand-in for the game API: implements docs/api-contract.md inside
-// the browser so a whole game can be played before the real API (#27) exists.
+// the browser so a whole game can be played without the API or the station.
 // Enabled with /?mock (see config.js). It is NOT the game logic: the real rules
 // live in backend/game, and this file only mirrors them (docs/game-design.md).
 // The mock is checked against that Python module with random games, so the two
@@ -293,7 +293,9 @@ function leaderboard({ query }) {
 }
 
 function conditions() {
-  return { level: config.mock.conditions, ts: iso(Date.now()) };
+  const level = config.mock.conditions;
+  // Like the API: `unknown` means there is no recent reading, so there is no time either.
+  return { level, ts: level === 'unknown' ? null : iso(Date.now()) };
 }
 
 const ROUTES = [

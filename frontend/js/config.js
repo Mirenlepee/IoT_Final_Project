@@ -9,6 +9,7 @@
 //                                       &failures=3 to fail the first three calls
 //   /?mock&void=2                       round 2 is void (the station cannot measure)
 //   /?mock&conditions=poor              verdict returned by /api/conditions
+//                                       (good | fair | poor | unknown)
 //
 // `globalThis` and optional chaining keep this module importable outside a
 // browser, which is how the mock is checked against the game logic.

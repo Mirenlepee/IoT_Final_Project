@@ -259,9 +259,11 @@ two fields and ignores the rest (for example `reasons`, until #21 defines them):
 { "level": "good", "ts": "2026-12-01T10:03:02Z" }
 ```
 
-`level` is `good`, `fair` or `poor`. It does not contain the readings. The UI
-calls it **after** the guess is scored and treats a failure as non-fatal: the
-reveal is shown without the verdict.
+`level` is `good`, `fair`, `poor` or `unknown`. `unknown` means the station has
+no recent reading to judge ([conditions.md](conditions.md)); `ts` is then `null`
+if there is no reading at all. The UI calls this endpoint **after** the guess is
+scored and treats a failure as non-fatal: the reveal is shown without the
+verdict.
 
 ## Cheating and its limits
 

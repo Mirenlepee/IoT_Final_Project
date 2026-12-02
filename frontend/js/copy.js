@@ -58,6 +58,7 @@ export const CONDITIONS = {
   good: 'Good for a walk',
   fair: 'Fair for a walk',
   poor: 'Poor for a walk',
+  unknown: 'no walk verdict, the station has no recent readings',
 };
 
 /** Turns an ApiError into what the player should read: a title and what to do next. */
