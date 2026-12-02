@@ -11,11 +11,18 @@ guess arrives (``app/measure.py``) and only the guess response contains it.
 
 The game state is rebuilt on every request by replaying the stored rounds
 through ``game.GameSession`` (the contract's "restore"), so the API keeps no
-state in memory. Wording and hints of the questions belong to the UI.
+game state in memory. Wording and hints of the questions belong to the UI.
+
+Guesses of the same session are handled one after the other (``_session_turn``),
+so a guess sent twice is scored once and the second request gets
+``question_mismatch``. This holds for one API process, which is how it runs.
 """
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
@@ -159,6 +166,27 @@ class Leaderboard(BaseModel):
 
 # --- Helpers -----------------------------------------------------------------------------------------
 
+# Session id -> [its lock, number of requests using it]. Entries are removed
+# when nobody uses them, so the table does not grow with the games played.
+_turns: dict[str, list] = {}
+_turns_guard = threading.Lock()
+
+
+@contextmanager
+def _session_turn(session_id: str) -> Iterator[None]:
+    """Wait until no other request is changing this session. Other sessions go on."""
+    with _turns_guard:
+        entry = _turns.setdefault(session_id, [threading.Lock(), 0])
+        entry[1] += 1
+    try:
+        with entry[0]:
+            yield
+    finally:
+        with _turns_guard:
+            entry[1] -= 1
+            if not entry[1]:
+                del _turns[session_id]
+
 
 def _repo(request: Request) -> GameRepository:
     return request.app.state.repo
@@ -271,6 +299,12 @@ def get_session(session_id: str, request: Request) -> SessionOut:
                         422: {"description": "invalid_guess (nothing consumed) or validation_error"}})
 def submit_guess(session_id: str, body: GuessIn, request: Request) -> GuessOut:
     """Scores the guess against a fresh measurement and reveals the real value."""
+    with _session_turn(session_id):
+        return _score_guess(session_id, body, request)
+
+
+def _score_guess(session_id: str, body: GuessIn, request: Request) -> GuessOut:
+    """One guess, from reading the session to storing the round."""
     repo = _repo(request)
     session = _load(request, session_id)
     game = _restore(repo, session)

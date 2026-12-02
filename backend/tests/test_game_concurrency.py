@@ -1,9 +1,10 @@
-"""Requests that arrive at the same time, from several phones.
+"""Requests that arrive at the same time: several phones, or the same guess twice.
 
-FastAPI runs the endpoints in a pool of threads, so the repository has to hold
-up when its calls overlap.
+FastAPI runs the endpoints in a pool of threads, so the repository and the guess
+endpoint have to hold up when their calls overlap.
 """
 
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -89,3 +90,41 @@ def test_many_players_at_the_same_time(client):
     assert [s["nickname"] for s in sessions] == nicknames
     assert all(len(s["summary"]["rounds"]) == 4 for s in sessions)
     assert client.get("/health").json()["checks"]["database"]["status"] == "ok"
+
+
+@pytest.mark.parametrize("attempt", range(5))
+def test_the_same_guess_sent_twice_scores_once(client, measurer, attempt):
+    measurer.delay = 0.1
+    session = start(client, f"double_{attempt}")
+    with ThreadPoolExecutor(2) as pool:
+        replies = list(pool.map(lambda _: send_guess(client, session), range(2)))
+    assert sorted(r.status_code for r in replies) == [200, 409], [r.text for r in replies]
+    refused = next(r for r in replies if r.status_code == 409)
+    assert refused.json()["error"]["code"] == "question_mismatch"
+    assert measurer.calls == 1
+    after = client.get(f"/api/sessions/{session['id']}")
+    assert after.status_code == 200, after.text
+    assert after.json()["round"] == 2
+
+
+def test_a_slow_measurement_does_not_hold_up_other_players(client, measurer):
+    measuring, release = threading.Event(), threading.Event()
+    answer = measurer.measure
+
+    def first_call_is_slow(question):
+        if not measuring.is_set():
+            measuring.set()
+            assert release.wait(5), "the other player was blocked behind this measurement"
+        return answer(question)
+
+    measurer.measure = first_call_is_slow
+    slow, quick = start(client, "slow_one"), start(client, "quick_one")
+    with ThreadPoolExecutor(1) as pool:
+        waiting = pool.submit(send_guess, client, slow)
+        assert measuring.wait(5)
+        try:
+            assert send_guess(client, quick).status_code == 200
+            assert not waiting.done()
+        finally:
+            release.set()
+        assert waiting.result().status_code == 200
