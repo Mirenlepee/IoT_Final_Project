@@ -128,7 +128,7 @@
       "fieldConfig": {
         "defaults": {
           "color": { "mode": "continuous-GrYlRd" },
-          "unit": "lengthcm"
+          "unit": "suffix:cm"
         },
         "overrides": []
       },
@@ -218,7 +218,7 @@
         },
         "overrides": [
           { "matcher": { "id": "byName", "options": "light" }, "properties": [{ "id": "unit", "value": "lux" }] },
-          { "matcher": { "id": "byName", "options": "distance" }, "properties": [{ "id": "unit", "value": "lengthcm" }] }
+          { "matcher": { "id": "byName", "options": "distance" }, "properties": [{ "id": "unit", "value": "suffix:cm" }] }
         ]
       },
       "gridPos": { "h": 9, "w": 12, "x": 12, "y": 5 },
