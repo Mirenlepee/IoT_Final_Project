@@ -120,7 +120,8 @@ The script is idempotent and does the following:
 
 1. `apt-get install` of `git`, `python3-venv`, `python3-dev`, `python3-pip`,
    `i2c-tools`, `build-essential` and `libgpiod` (bookworm ships `libgpiod2`,
-   trixie `libgpiod3`; both are handled).
+   trixie `libgpiod3`; both are handled), plus `swig` and `liblgpio-dev`, which
+   building `lgpio` on trixie needs.
 2. Enables I2C through `raspi-config` if it is still off.
 3. Adds `station` to the `i2c` group.
 4. Creates `/opt/nature-guess/venv` and installs

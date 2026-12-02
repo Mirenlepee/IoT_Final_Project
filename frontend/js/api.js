@@ -69,5 +69,5 @@ export const submitGuess = (id, { question, value }) =>
 export const getLeaderboard = ({ scope = 'all', period = 'all_time', nickname } = {}) =>
   request('GET', '/leaderboard', { query: { scope, period, nickname } });
 
-/** GET /api/conditions → { level: 'good' | 'fair' | 'poor', ts } */
+/** GET /api/conditions → { level: 'good' | 'fair' | 'poor' | 'unknown', ts } */
 export const getConditions = () => request('GET', '/conditions');

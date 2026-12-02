@@ -98,6 +98,13 @@ else
     done
 fi
 
+# With a new Python (3.13 on trixie) pip finds no ready-made lgpio and builds
+# it, which needs swig and the headers of the C library, from the Raspberry Pi
+# repository. Older releases do not need them, so failing here is not fatal.
+if ! sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq swig liblgpio-dev; then
+    warn "could not install swig and liblgpio-dev; if lgpio fails to build below, that is why."
+fi
+
 # --- I2C ---------------------------------------------------------------------
 
 if command -v raspi-config >/dev/null 2>&1; then

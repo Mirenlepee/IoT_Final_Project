@@ -16,7 +16,7 @@ import time
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from threading import Event
+from threading import Event, Lock
 from typing import Any, Mapping
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -81,6 +81,9 @@ class StationDaemon:
     def __init__(self, config: DaemonConfig, sensors: Mapping[str, Any] | None = None, rules: Any = None):
         self.config = config
         self.sensors = dict(sensors or build_all(config.sensor))
+        # The telemetry loop and the measure requests run in different threads,
+        # and two of them timing the same wire would spoil both readings.
+        self._sensor_locks = {kind: Lock() for kind in self.sensors}
         self.seq = 0
         self._stop = Event()
         self._mqtt = None
@@ -107,7 +110,8 @@ class StationDaemon:
         except Exception:  # noqa: BLE001 - a broken LED must not stop the telemetry
             logger.exception("Actuator rules failed on reading %s", reading.get("seq"))
 
-    def build_reading(self) -> dict[str, Any]:
+    def build_reading(self, only: str | None = None) -> dict[str, Any]:
+        """One reading of every sensor, or just of the one that measures ``only``."""
         values: dict[str, float | None] = {
             "temperature": None,
             "humidity": None,
@@ -123,18 +127,21 @@ class StationDaemon:
 
         for kind, sensor in self.sensors.items():
             field_names = FIELD_BY_KIND[kind]
+            if only is not None and only not in field_names:
+                continue
             samples: dict[str, list[float]] = {field: [] for field in field_names}
             field_status: dict[str, str] = {field: "unavailable" for field in field_names}
 
-            for _ in range(self.config.sample_count):
-                reading = sensor.read()
-                if reading.valid:
-                    for field in field_names:
-                        if field in reading.fields:
-                            samples[field].append(float(reading.fields[field]))
-                else:
-                    for field in field_names:
-                        field_status[field] = classify_error(reading.error)
+            with self._sensor_locks[kind]:
+                for _ in range(self.config.sample_count):
+                    reading = sensor.read()
+                    if reading.valid:
+                        for field in field_names:
+                            if field in reading.fields:
+                                samples[field].append(float(reading.fields[field]))
+                    else:
+                        for field in field_names:
+                            field_status[field] = classify_error(reading.error)
 
             for field in field_names:
                 if samples[field]:
@@ -195,7 +202,8 @@ class StationDaemon:
                 quantity = command["quantity"]
                 if quantity not in ("temperature", "humidity", "light", "distance"):
                     raise ValueError("unknown quantity")
-                reading = self.build_reading()
+                # Only the sensor asked for: the API waits 3 s for the reply.
+                reading = self.build_reading(only=quantity)
                 reading["request_id"] = request_id
                 reading["values"] = {
                     "temperature": reading["values"]["temperature"] if quantity == "temperature" else None,

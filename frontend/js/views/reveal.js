@@ -6,7 +6,7 @@ import { formatNumber, formatValue } from '../format.js';
 import { actionBar, screen, trail } from './parts.js';
 
 const ICON_OF = { whisperer: 'star', hit: 'check', miss: 'cross', void: 'dash' };
-const CONDITIONS_ICON = { good: 'check', fair: 'dash', poor: 'cross' };
+const CONDITIONS_ICON = { good: 'check', fair: 'dash', poor: 'cross', unknown: 'dash' };
 
 function kindOf(result) {
   if (result.void) return 'void';
@@ -52,7 +52,9 @@ export function revealView({ session, result, results }, actions) {
   // and its failure never hides the score.
   const conditions = h('p', { class: 'conditions', role: 'status' }, 'Checking conditions…');
   actions.loadConditions().then(
-    ({ level }) => {
+    (reply) => {
+      // A level this screen does not know reads as unknown, never as "undefined".
+      const level = reply.level in CONDITIONS ? reply.level : 'unknown';
       conditions.className = `conditions conditions--${level}`;
       conditions.replaceChildren(icon(CONDITIONS_ICON[level]), `Right now: ${CONDITIONS[level]}`);
     },

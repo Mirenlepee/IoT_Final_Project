@@ -8,10 +8,11 @@ from typing import Literal
 
 import httpx
 from fastapi import APIRouter, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from app import __version__
-from storage import schema_version
+from storage import GameRepository
 
 router = APIRouter(tags=["health"])
 
@@ -29,10 +30,9 @@ class Health(BaseModel):
     checks: dict[str, Check]
 
 
-def check_database(conn: sqlite3.Connection) -> Check:
+def check_database(repo: GameRepository) -> Check:
     try:
-        conn.execute("SELECT 1").fetchone()
-        return Check(status="ok", detail=f"schema version {schema_version(conn)}")
+        return Check(status="ok", detail=f"schema version {repo.ping()}")
     except sqlite3.Error as error:
         return Check(status="down", detail=str(error))
 
@@ -84,7 +84,8 @@ async def health(request: Request, response: Response) -> Health:
     with void rounds. `down` (HTTP 503) when the game
     database is not available."""
     checks = {
-        "database": check_database(request.app.state.db),
+        # In a thread: it may have to wait for another request to leave the database.
+        "database": await run_in_threadpool(check_database, request.app.state.repo),
         "influxdb": await check_influxdb(request.app.state.settings.influxdb_url),
         "mqtt": await check_mqtt(request.app.state.settings.mqtt_host, request.app.state.settings.mqtt_port),
         "station": check_station(getattr(request.app.state, "mqtt", None)),

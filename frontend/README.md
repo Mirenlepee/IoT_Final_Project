@@ -12,7 +12,7 @@ to the API, so the UI calls the API with relative URLs (`/api/...`).
 
 The UI ships with an in-browser mock of the
 [game API contract](../docs/api-contract.md), so a whole game can be played
-before the API exists. From the repository root:
+without the API or the station. From the repository root:
 
 ```bash
 python -m http.server 8080 --directory frontend
@@ -30,7 +30,7 @@ on purpose:
 | `&latency=1500` | Slow network: shows the loading states |
 | `&fail=guess` | The first guess fails (`start`, `guess`, `session`, `conditions`, `leaderboard` or `network`) so the error and the retry can be seen. `&failures=3` fails the first three calls |
 | `&void=2` | Round 2 is void: the station could not measure |
-| `&conditions=poor` | Verdict returned by `/api/conditions` (`good`, `fair`, `poor`) |
+| `&conditions=poor` | Verdict returned by `/api/conditions` (`good`, `fair`, `poor`, `unknown`) |
 
 Reloading the page in the middle of a game resumes it, like the real API does.
 The mock keeps its data in the browser's `localStorage`; clearing it starts from
@@ -38,13 +38,60 @@ scratch.
 
 ## Use the real API
 
-Without `?mock` the UI talks to `/api` on the same origin. During development,
-when the UI and the API run on different ports, define the base URL before the
-script loads (the API must allow that origin through CORS, issue #25):
+Without `?mock` the UI talks to `/api` on the same origin, and the API serves
+this folder at `/`. To play a whole game on a laptop, with simulated sensors,
+from the repository root (virtual environment with
+[`backend/requirements.txt`](../backend/requirements.txt) installed):
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d           # Mosquitto, Telegraf, InfluxDB, Grafana
+python -m station.daemon.mqtt_daemon --mode simulated       # in its own terminal
+cd backend                                                  # in another one
+export GAME_DB_PATH=data/game.db
+python -m storage.init_db
+uvicorn app.main:app --no-access-log
+```
+
+Then open <http://127.0.0.1:8000/>. Without the daemon the game still runs, but
+every round is void ("No reading this time"). More about the API in the
+[backend README](../backend/README.md#run-the-api).
+
+If you serve the UI on its own port instead, define the base URL before the
+script loads (the API must allow that origin through `CORS_ORIGINS`):
 
 ```html
 <script>window.NATURE_GUESS_API_BASE = "http://localhost:8000/api";</script>
 ```
+
+## Play from a phone
+
+The API only listens on its own computer by default. Add `--host 0.0.0.0` to the
+`uvicorn` command, connect the phone to the same network and open
+`http://<address-of-that-computer>:8000/`.
+
+**In the park, with no Wi-Fi around**, the Pi can be the access point. These
+commands use NetworkManager, the default on Raspberry Pi OS; they have not been
+tried on our station yet. The Pi leaves its current Wi-Fi while the hotspot is
+on, so do not run them over an SSH session that goes through that Wi-Fi.
+
+```bash
+sudo nmcli device wifi hotspot ifname wlan0 con-name nature-guess \
+  ssid NatureGuess password '<at-least-8-characters>'
+sudo nmcli connection down nature-guess                     # to switch it off
+```
+
+In this mode the Pi's address is `10.42.0.1`, so the game is at
+`http://10.42.0.1:8000/`.
+
+**QR codes** for a sign next to the station, one to join the Wi-Fi and one to
+open the game (`sudo apt install qrencode`, or `brew install qrencode` on macOS):
+
+```bash
+qrencode -s 10 -o join-wifi.png 'WIFI:T:WPA;S:NatureGuess;P:<hotspot-password>;;'
+qrencode -s 10 -o play.png 'http://10.42.0.1:8000/'
+```
+
+The first image contains the password: print it, but do not commit it.
 
 ## Layout
 
