@@ -49,11 +49,11 @@ used at all, the same chain runs on a laptop with `--mode simulated`; say so.
 
 | Area | Issues | State |
 |------|--------|-------|
-| Station and MQTT | #16, #17, #22, #31 | Closed; fixes needed to run on the real sensors are prepared |
+| Station and MQTT | #16, #17, #22, #31 | Closed; the fixes to run on the real sensors are merged ([#82](https://github.com/Mirenlepee/IoT_Final_Project/pull/82)), not yet tried on the Pi |
 | Storage and visualisation | #18, #19, #20 | Closed |
-| API, database, game logic, conditions | #21, #23–#27, #30 | Closed; [#80](https://github.com/Mirenlepee/IoT_Final_Project/pull/80) (several players at once) in review |
+| API, database, game logic, conditions | #21, #23–#27, #30 | Closed; several players at once fixed ([#80](https://github.com/Mirenlepee/IoT_Final_Project/pull/80)) |
 | CI | #29 | Closed |
-| Web UI | #28 | **Open**: [#79](https://github.com/Mirenlepee/IoT_Final_Project/pull/79) in review; a round from a real phone is still to be done |
+| Web UI | #28 | **Open**: works against the API ([#79](https://github.com/Mirenlepee/IoT_Final_Project/pull/79)); a round from a real phone is still to be done |
 | This review | #32 | Open |
 
 Checked on 2 December on a laptop: station → MQTT → InfluxDB → Grafana, and
@@ -79,9 +79,10 @@ the Pi with the real sensors.**
   [CONTRIBUTING](../CONTRIBUTING.md).
 - The text of #27 no longer matched the design documents and stayed that way.
 - Unit tests did not cover simultaneous players: playing with 12 at once on
-  2 December broke games. A fix is prepared.
+  2 December broke games. Fixed the same day.
 - The distance driver could not open its pin on a Pi, and the tests did not
-  notice because they use a fake sensor. A fix is prepared.
+  notice because they use a fake sensor. Fixed on 2 December; to be confirmed
+  on the Pi.
 
 **Actions for Sprint 3**
 
@@ -110,7 +111,7 @@ lucasEcheverria 2, luca-mix 1, nobody 2. Suggested changes:
 
 | When | Work |
 |------|------|
-| 3–4 Dec | Merge the open pull requests; phone round (closes #28); #35, #40 (start at boot), #33 (leaderboard and history) |
+| 3–4 Dec | Phone round (closes #28); #35, #40 (start at boot), #33 (leaderboard and history) |
 | 5–7 Dec | #36 (analytics), #43 (OpenAPI); then the *Should* items |
 | 7–8 Dec | #41 field test, which needs #40 and #28 |
 | 9 Dec | Fix what the field test finds; #47 bug bash; #44 README and wiki; #46 |
@@ -121,6 +122,10 @@ lucasEcheverria 2, luca-mix 1, nobody 2. Suggested changes:
 
 - Measure how long the daemon takes to answer with the real sensors (the game
   waits 3 s).
+- The daemon answers one measurement at a time: with several guesses at once,
+  the later ones could be void.
+- A guess sent just as the 15 minutes end can get a generic `conflict` instead
+  of `session_expired`.
 - The [backlog](product-backlog.md) still lists #11 (LCD and buttons), which was
   deleted.
 - Run the mock parity check (`frontend/tests/check_mock_parity.py`) in CI.

@@ -96,7 +96,7 @@ that one of these commands fails: run it, fix it and push again.
 |---------------------------------------|-----------|--------------------------------------|
 | Data visualization (InfluxDB + Grafana) | Available | [Data visualization](#data-visualization) |
 | Station (Raspberry Pi)                | Available | [Raspberry Pi setup](docs/raspberry-pi-setup.md) |
-| Backend (REST API)                    | Planned   | —                                    |
+| Backend (REST API)                    | Available | [Backend](backend/README.md)         |
 | Frontend (web UI)                     | Available | [Web UI](frontend/README.md)         |
 
 Configuration values (passwords, tokens) live in a local `.env` file that is
@@ -134,12 +134,18 @@ docker compose -f deploy/docker-compose.yml pull
 ```
 
 The repository is private, so `git clone` asks for a GitHub token or SSH key.
-Without one, copy your clone from the laptop instead, from its root:
-`rsync -a --exclude .git --exclude .venv --exclude .env ./ station@pi.local:IoT_Final_Project/`
+Without one, send the code from a laptop that has an up-to-date clone (only the
+committed files travel, never `.env` or keys), then continue with
+`provision_pi.sh`:
+
+```bash
+git archive main | ssh station@pi.local 'mkdir -p IoT_Final_Project && tar -x -C IoT_Final_Project'
+```
 
 ### 2. Wire and check the sensors
 
-Power the Pi off before plugging anything ([wiring](docs/hardware.md)):
+Power the Pi off before plugging anything ([wiring](docs/hardware.md)). Run the
+check with the station stopped, or the pins are busy:
 
 | Module | Port |
 |--------|------|
@@ -159,7 +165,10 @@ values are only approximate.
 
 ### 3. Start (15 minutes before, so that Grafana has a curve to show)
 
-Three SSH terminals:
+Three SSH terminals. Docker Compose does not read the repository's `.env` by
+itself, but the API does: if the Pi has one, add `--env-file .env` to every
+`docker compose` command, run from the repository root, or the two will disagree
+on the InfluxDB token.
 
 ```bash
 # Terminal 1: Mosquitto, Telegraf, InfluxDB, Grafana
@@ -191,11 +200,14 @@ Each message must say `"simulated": false` and have `ok` for the four values.
 | What | Address |
 |------|---------|
 | Game | `http://pi.local:8000/` |
-| Grafana (`admin` / `admin` unless `.env` says otherwise) | `http://pi.local:3000/d/nature-guess?from=now-15m&to=now&refresh=10s` |
+| Grafana (`admin` / `admin` by default) | `http://pi.local:3000/d/nature-guess?from=now-15m&to=now&refresh=10s` |
 | API documentation | `http://pi.local:8000/docs` |
 
 If `pi.local` does not resolve (common on phones), run `hostname -I` on the Pi
 and use that address.
+
+Play the demo with **one phone**: the station answers one measurement at a time,
+so several guesses sent together could arrive too late and count as no reading.
 
 **Network:** do not count on the university Wi-Fi, which may not let devices see
 each other. Use a phone's hotspot: it also gives the Pi internet to set its
