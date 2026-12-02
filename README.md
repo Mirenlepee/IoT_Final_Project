@@ -97,7 +97,7 @@ that one of these commands fails: run it, fix it and push again.
 | Data visualization (InfluxDB + Grafana) | Available | [Data visualization](#data-visualization) |
 | Station (Raspberry Pi)                | Available | [Raspberry Pi setup](docs/raspberry-pi-setup.md) |
 | Backend (REST API)                    | Planned   | —                                    |
-| Frontend (web UI)                     | Planned   | —                                    |
+| Frontend (web UI)                     | Available | [Web UI](frontend/README.md)         |
 
 Configuration values (passwords, tokens) live in a local `.env` file that is
 never committed. Copy [`.env.example`](.env.example) to `.env` and adjust it.
