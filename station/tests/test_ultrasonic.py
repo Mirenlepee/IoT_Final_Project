@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from station.sensors.ultrasonic import UltrasonicSensor, echo_us_to_cm
+from types import SimpleNamespace
+
+import pytest
+
+from station.sensors import StationConfig, build_sensor
+from station.sensors.ultrasonic import GroveRanger, UltrasonicSensor, echo_us_to_cm
 
 
 class FakeRanger:
@@ -71,3 +76,82 @@ def test_injected_ranger_is_not_closed(monkeypatch) -> None:
     sensor, ranger = make_sensor([1.76])
     sensor.close()
     assert not ranger.closed
+
+
+# --- The one-pin driver, on gpiozero's mock pins -------------------------------------
+
+
+class EchoLine:
+    """The SIG wire with a ranger on it: after the trigger it answers with a pulse.
+
+    Time only moves when the driver looks at the clock, 1 us each time.
+    """
+
+    def __init__(self, echo_us, delay_us=500):
+        self.now_us = 0
+        self.echo_us = echo_us
+        self.delay_us = delay_us
+        self.function = "input"
+        self.written = []
+        self.released_at = None
+
+    def clock_ns(self):
+        self.now_us += 1
+        return self.now_us * 1000
+
+    @property
+    def state(self):
+        if self.function == "output":
+            return self.written[-1] if self.written else False
+        if self.released_at is None:
+            self.released_at = self.now_us
+        elapsed = self.now_us - self.released_at
+        return self.echo_us is not None and self.delay_us <= elapsed < self.delay_us + self.echo_us
+
+    @state.setter
+    def state(self, value):
+        assert self.function == "output", "the line is driven only while it is an output"
+        self.written.append(bool(value))
+
+
+@pytest.fixture
+def mock_pins(monkeypatch):
+    gpiozero = pytest.importorskip("gpiozero")
+    from gpiozero.pins.mock import MockFactory
+
+    factory = MockFactory()
+    monkeypatch.setattr(gpiozero.Device, "pin_factory", factory)
+    return factory
+
+
+def ranger_on(line):
+    device = SimpleNamespace(pin=line, close=lambda: None)
+    return GroveRanger(16, device=device, clock_ns=line.clock_ns)
+
+
+def test_the_real_driver_opens_the_single_pin(mock_pins):
+    # gpiozero's DistanceSensor raised GPIOPinInUse here, so the station never started.
+    sensor = build_sensor("ultrasonic", StationConfig(mode="hardware"))
+    assert isinstance(sensor, UltrasonicSensor)
+    sensor.close()
+    GroveRanger(16).close()  # the pin was released
+
+
+def test_ranger_triggers_then_times_the_echo():
+    line = EchoLine(echo_us=5800)  # 100 cm
+    assert ranger_on(line).distance == pytest.approx(1.0, abs=0.001)
+    assert line.written == [False, True, False]
+    assert line.function == "input"
+
+
+@pytest.mark.parametrize("echo_us, message", [(None, "no echo"), (60_000, "nothing in range")])
+def test_ranger_gives_up(echo_us, message):
+    with pytest.raises(TimeoutError, match=message):
+        ranger_on(EchoLine(echo_us=echo_us)).distance
+
+
+def test_a_silent_line_is_an_invalid_reading(mock_pins):
+    sensor = UltrasonicSensor(pin=16)  # mock pins never answer
+    reading = sensor.read()
+    assert not reading.valid and "no echo" in reading.error
+    sensor.close()
