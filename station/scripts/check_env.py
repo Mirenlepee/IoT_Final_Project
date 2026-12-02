@@ -37,6 +37,7 @@ from station.sensors.base_hat_adc import (  # noqa: E402
     identify,
     read_adc,
 )
+from station.sensors.ultrasonic import UltrasonicSensor  # noqa: E402
 
 I2C_BUS = 1
 
@@ -339,29 +340,26 @@ def check_dht_sensor(report: Report, pin: int) -> None:
 
 
 def check_ultrasonic_sensor(report: Report, pin: int) -> None:
-    try:
-        from gpiozero import DistanceSensor
-    except ImportError:
-        report.add(WARN, "ultrasonic sensor", "gpiozero is not installed")
-        return
-
     sensor = None
     try:
-        # The Grove Ranger uses a single SIG pin for trigger and echo.
-        sensor = DistanceSensor(echo=pin, trigger=pin, max_distance=4.0)
-        time.sleep(0.2)
-        distances = [sensor.distance for _ in range(3)]
+        # Exactly what the station daemon reads (#9), 2-400 cm filter included.
+        sensor = UltrasonicSensor(pin=pin)
+        distances = []
+        for _ in range(3):
+            reading = sensor.read()
+            if not reading.valid:
+                report.add(WARN, "ultrasonic sensor", f"GPIO{pin}: {reading.error}")
+                return
+            distances.append(reading.fields["distance"])
         report.add(
             OK,
             "ultrasonic sensor",
-            "on GPIO{}: {}".format(pin, ", ".join(f"{distance * 100:.0f} cm" for distance in distances)),
+            "on GPIO{}: {}".format(pin, ", ".join(f"{distance:.0f} cm" for distance in distances)),
         )
-    except Exception as exc:  # noqa: BLE001 - driver work is #9
-        report.add(
-            WARN,
-            "ultrasonic sensor",
-            f"GPIO{pin}: {exc} - single-pin timing is wired up in #9",
-        )
+    except ImportError:
+        report.add(WARN, "ultrasonic sensor", "gpiozero is not installed")
+    except Exception as exc:  # noqa: BLE001 - reported, not fatal
+        report.add(WARN, "ultrasonic sensor", f"GPIO{pin}: {exc}")
     finally:
         if sensor is not None:
             try:

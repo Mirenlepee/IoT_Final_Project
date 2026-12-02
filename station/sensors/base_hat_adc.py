@@ -78,7 +78,10 @@ class BaseHatADC:
         candidates = (address,) if address is not None else BASE_HAT_ADDRESSES
         for candidate in candidates:
             candidate_bus = SMBus(I2C_BUS)
-            info = identify(candidate_bus, candidate)
+            try:
+                info = identify(candidate_bus, candidate)
+            except OSError:  # nothing answers there: try the other address
+                info = None
             if info is not None:
                 self._bus = candidate_bus
                 self.address = candidate
