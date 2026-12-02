@@ -37,7 +37,7 @@ from station.sensors.base_hat_adc import (  # noqa: E402
     identify,
     read_adc,
 )
-from station.sensors.ultrasonic import GroveRanger  # noqa: E402
+from station.sensors.ultrasonic import UltrasonicSensor  # noqa: E402
 
 I2C_BUS = 1
 
@@ -342,16 +342,19 @@ def check_dht_sensor(report: Report, pin: int) -> None:
 def check_ultrasonic_sensor(report: Report, pin: int) -> None:
     sensor = None
     try:
-        # The same one-pin driver the station daemon uses (#9).
-        sensor = GroveRanger(pin)
+        # Exactly what the station daemon reads (#9), 2-400 cm filter included.
+        sensor = UltrasonicSensor(pin=pin)
         distances = []
         for _ in range(3):
-            distances.append(sensor.distance)
-            time.sleep(0.06)  # let the previous echo die out
+            reading = sensor.read()
+            if not reading.valid:
+                report.add(WARN, "ultrasonic sensor", f"GPIO{pin}: {reading.error}")
+                return
+            distances.append(reading.fields["distance"])
         report.add(
             OK,
             "ultrasonic sensor",
-            "on GPIO{}: {}".format(pin, ", ".join(f"{distance * 100:.0f} cm" for distance in distances)),
+            "on GPIO{}: {}".format(pin, ", ".join(f"{distance:.0f} cm" for distance in distances)),
         )
     except ImportError:
         report.add(WARN, "ultrasonic sensor", "gpiozero is not installed")
