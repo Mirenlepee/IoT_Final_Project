@@ -7,8 +7,11 @@ export function formatNumber(value) {
   return number.format(value);
 }
 
-/** "18 °C", "65% RH", "5,230 lux". The unit comes from the API (Question.unit). */
+/**
+ * "18 °C", "65% RH", "5,230 lux". The unit comes from the API (Question.unit).
+ * The spaces do not break, so a narrow phone never leaves the unit on its own line.
+ */
 export function formatValue(value, unit) {
   const separator = unit.startsWith('%') ? '' : ' ';
-  return `${formatNumber(value)}${separator}${unit}`;
+  return `${formatNumber(value)}${separator}${unit}`.replaceAll(' ', '\u00a0');
 }
