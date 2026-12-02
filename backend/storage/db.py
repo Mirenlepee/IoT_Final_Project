@@ -29,8 +29,9 @@ def connect(path: str | os.PathLike | None = None) -> sqlite3.Connection:
     path = str(path if path is not None else db_path_from_env())
     if path != ":memory:":
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-    # check_same_thread=False: the API may use the connection from worker threads;
-    # SQLite itself serialises the writes.
+    # check_same_thread=False: the API uses the connection from worker threads.
+    # That only turns off Python's check, it does not make sharing safe:
+    # GameRepository runs one call at a time.
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")    # off by default in SQLite
