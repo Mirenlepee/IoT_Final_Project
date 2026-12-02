@@ -16,5 +16,6 @@ product backlog.
 | [game-design.md](game-design.md) | Game rules, scoring and worked examples (#4) |
 | [api-contract.md](api-contract.md) | HTTP contract of the game endpoints shared by the API and the web UI: sessions, guesses, leaderboard, errors (#27, #28) |
 | [external-data.md](external-data.md) | Third-party data sources and how to call them (#30) |
+| [sprint-review-2.md](sprint-review-2.md) | Sprint Review 2: demo script, sprint status, retrospective and Sprint 3 plan (#32) |
 | [product-backlog.md](product-backlog.md) | Personas, user stories and MVP scope (#3) |
 | [project-board.md](project-board.md) | Project board rules and views (#2) |
