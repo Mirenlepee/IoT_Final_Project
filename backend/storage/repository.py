@@ -7,10 +7,13 @@ player, tie-breaks, abandoned sessions) come from docs/game-design.md (#4).
 
 from __future__ import annotations
 
+import functools
+import inspect
 import json
 import re
 import secrets
 import sqlite3
+import threading
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -18,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 from game import Difficulty, Question, RoundResult
 
-from .db import to_iso, utc_now
+from .db import schema_version, to_iso, utc_now
 
 NICKNAME = re.compile(r"^[A-Za-z0-9_-]{3,16}$")
 LOCAL_TZ = ZoneInfo("Europe/Madrid")  # "today" of the leaderboard is the local calendar day
@@ -93,11 +96,44 @@ def validate_nickname(nickname: str) -> str:
     return nickname
 
 
+def _one_thread_at_a_time(cls):
+    """Run every public method of ``cls`` holding ``self.lock``.
+
+    Applied to the whole class so that a new method cannot forget the lock.
+    """
+
+    def locked(method):
+        @functools.wraps(method)
+        def wrapper(self, *args, **kwargs):
+            with self.lock:
+                return method(self, *args, **kwargs)
+
+        return wrapper
+
+    for name, member in list(vars(cls).items()):
+        if inspect.isfunction(member) and not name.startswith("_"):
+            setattr(cls, name, locked(member))
+    return cls
+
+
+@_one_thread_at_a_time
 class GameRepository:
-    """Repository over one SQLite connection (see ``storage.db.connect``)."""
+    """Repository over one SQLite connection (see ``storage.db.connect``).
+
+    It is safe to share between threads: the API calls it from FastAPI's thread
+    pool, and one connection used by two threads at once mixes up their rows and
+    transactions. Each method therefore runs alone. A sequence of calls is not
+    atomic: the guess endpoint locks its session for that.
+    """
 
     def __init__(self, conn: sqlite3.Connection) -> None:
         self.conn = conn
+        self.lock = threading.RLock()  # reentrant: methods call each other
+
+    def ping(self) -> int:
+        """A cheap query for ``/health``: the schema version, if the database answers."""
+        self.conn.execute("SELECT 1").fetchone()
+        return schema_version(self.conn)
 
     # --- Players -------------------------------------------------------------
 
