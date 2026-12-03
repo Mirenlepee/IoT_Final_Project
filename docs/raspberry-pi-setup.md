@@ -215,8 +215,8 @@ sample invalid) rather than an exception that kills the daemon. The ultrasonic
 ranger has the same weakness at a smaller scale: reject outliers before scoring
 them. Both are ordinary robustness work, not a blocker — but budget for it.
 
-If the DHT11 turns out to be unreliable in the outdoor test (#41), replacing it
-with an I2C module (DHT20, SHT31, AHT20) removes the timing problem entirely.
+If the DHT11 turns out to be unreliable, replacing it with an I2C module (DHT20,
+SHT31, AHT20) removes the timing problem entirely.
 
 ## 8. Troubleshooting
 
