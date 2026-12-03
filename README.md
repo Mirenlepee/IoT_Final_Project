@@ -24,8 +24,11 @@ The complete system includes:
 - Questions, rounds, scoring, bonuses, and streaks.
 - A web interface or interaction through a display and buttons.
 - Local result and leaderboard storage.
-- Portable power and outdoor operation.
 - Data visualization and monitoring.
+
+Portable power and outdoor operation were part of the idea, but they are **not in
+the MVP**: the team has no battery (see the
+[backlog](docs/product-backlog.md#cut-on-3-december)).
 
 ## Team
 
