@@ -22,7 +22,7 @@ from pathlib import Path
 # the station package.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from station.sensors import SENSOR_KINDS, StationConfig, build_all  # noqa: E402
+from station.sensors import SENSOR_KINDS, StationConfig, build_sensor  # noqa: E402
 
 
 def format_reading(reading) -> str:
@@ -51,10 +51,18 @@ def main(argv: list[str] | None = None) -> int:
         seed=args.seed,
         sample_interval_s=args.interval or 10.0,
     )
-    sensors = build_all(config)
-    selected = [(kind, sensors[kind]) for kind in args.sensors]
-
+    selected = []
     try:
+        # Build only the requested sensors. Building all of them up front made
+        # --sensors useless for isolating a broken module: one failing driver
+        # aborted the whole CLI even when it was not selected.
+        for kind in args.sensors:
+            try:
+                selected.append((kind, build_sensor(kind, config)))
+            except Exception as exc:  # noqa: BLE001 - CLI prints, no traceback
+                print(f"error: could not initialise {kind} sensor: {exc}", file=sys.stderr)
+                return 1
+
         for cycle in range(args.count):
             for kind, sensor in selected:
                 reading = sensor.read()
