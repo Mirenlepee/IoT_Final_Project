@@ -336,13 +336,72 @@ def test_invalid_leaderboard_query_is_422(client, query):
     assert client.get(f"/api/leaderboard?{query}").status_code == 422
 
 
+# --- GET /api/players/{nickname}/history ----------------------------------------------------------------------------
+
+
+def test_history_lists_the_sessions_newest_first_with_totals(client):
+    play_all(client, start(client, nickname="Ane", order=DOC_ORDER), PERFECT)        # 520
+    client.app.state.clock = lambda: NOW + timedelta(minutes=1)
+    play_all(client, start(client, nickname="ane", order=DOC_ORDER), DOC_GUESSES)    # 240
+    play_all(client, start(client, nickname="Bea", order=DOC_ORDER), PERFECT)
+
+    history = client.get("/api/players/ANE/history").json()
+
+    assert {key: history[key] for key in history if key != "sessions"} == {
+        "nickname": "Ane", "games_finished": 2, "best_total": 520, "best_streak": 4, "whisperer_count": 5}
+    assert [s["total"] for s in history["sessions"]] == [240, 520]
+    assert history["sessions"][1] == {
+        "status": "finished", "difficulty": "normal",
+        "spot": {"id": "dona-casilda", "name": "Parque de Doña Casilda"},
+        "started_at": "2026-12-01T10:00:00.000Z", "finished_at": "2026-12-01T10:00:00.000Z",
+        "total": 520, "whisperer_count": 4, "best_streak": 4}
+
+
+def test_history_never_gives_away_the_id_of_a_session(client):
+    session = start(client, nickname="Ane", order=DOC_ORDER)
+    response = client.get("/api/players/Ane/history")
+    assert session["id"] not in response.text
+    assert "id" not in response.json()["sessions"][0]
+
+
+def test_unfinished_sessions_have_no_score_and_do_not_count(client):
+    guess(client, start(client, nickname="Ane", order=DOC_ORDER), PERFECT)
+
+    for later, status in [(timedelta(minutes=1), "in_progress"), (timedelta(minutes=16), "abandoned")]:
+        client.app.state.clock = lambda later=later: NOW + later
+        history = client.get("/api/players/Ane/history").json()
+        [session] = history["sessions"]
+        assert session["status"] == status
+        assert [session[k] for k in ("finished_at", "total", "whisperer_count", "best_streak")] == [None] * 4
+        assert (history["games_finished"], history["best_total"], history["whisperer_count"]) == (0, 0, 0)
+
+
+def test_history_lists_twenty_sessions_but_totals_count_them_all(client):
+    for _ in range(22):
+        play_all(client, start(client, nickname="Ane", order=DOC_ORDER), DOC_GUESSES)
+    history = client.get("/api/players/Ane/history").json()
+    assert (len(history["sessions"]), history["games_finished"]) == (20, 22)
+
+
+def test_history_of_a_new_nickname_is_empty(client):
+    assert client.get("/api/players/Nobody/history").json() == {
+        "nickname": "Nobody", "games_finished": 0, "best_total": 0, "best_streak": 0,
+        "whisperer_count": 0, "sessions": []}
+
+
+def test_history_with_an_invalid_nickname_is_422(client):
+    response = client.get("/api/players/a/history")
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "validation_error"
+
+
 # --- OpenAPI --------------------------------------------------------------------------------------------------------
 
 
 def test_openapi_has_the_contract_endpoints_and_examples(client):
     spec = client.get("/openapi.json").json()
     for path in ["/api/sessions", "/api/sessions/{session_id}", "/api/sessions/{session_id}/guesses",
-                 "/api/leaderboard"]:
+                 "/api/leaderboard", "/api/players/{nickname}/history"]:
         assert path in spec["paths"], path
-    for name in ["SessionOut", "SessionIn", "GuessIn", "GuessOut", "Leaderboard"]:
+    for name in ["SessionOut", "SessionIn", "GuessIn", "GuessOut", "Leaderboard", "PlayerHistory"]:
         assert spec["components"]["schemas"][name].get("examples"), name

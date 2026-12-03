@@ -5,8 +5,9 @@
 //   /?mock                              in-browser mock of docs/api-contract.md
 //   /?mock&latency=1500                 slow network, to see the loading states
 //   /?mock&fail=guess                   first guess fails (start | guess | session |
-//                                       conditions | leaderboard | network); add
-//                                       &failures=3 to fail the first three calls
+//                                       conditions | leaderboard | history |
+//                                       network); add &failures=3 to fail the first
+//                                       three calls
 //   /?mock&void=2                       round 2 is void (the station cannot measure)
 //   /?mock&conditions=poor              verdict returned by /api/conditions
 //                                       (good | fair | poor | unknown)

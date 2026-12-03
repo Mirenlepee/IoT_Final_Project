@@ -3,7 +3,7 @@
 import { DIFFICULTIES, NICKNAME_RULE } from '../copy.js';
 import { h } from '../dom.js';
 import { memory } from '../storage.js';
-import { actionBar, errorBanner, screen, withBusy } from './parts.js';
+import { actionBar, errorBanner, scoreLinks, screen, withBusy } from './parts.js';
 
 // Same rule as the API (docs/game-design.md, Players). The API checks it again.
 const NICKNAME = /^[A-Za-z0-9_-]{3,16}$/;
@@ -11,6 +11,7 @@ const NICKNAME = /^[A-Za-z0-9_-]{3,16}$/;
 /**
  * @param notice  an ApiError to show on arrival (for example the game timed out)
  * @param actions.start({ nickname, difficulty }) resolves when the game has begun
+ * @param actions.openLeaderboard(), actions.openHistory()
  */
 export function startView({ notice } = {}, actions) {
   const feedback = h('div', {});
@@ -77,6 +78,7 @@ export function startView({ notice } = {}, actions) {
       notice && errorBanner(notice),
       feedback,
       form,
+      scoreLinks(actions),
     ],
     actions: actionBar(submit),
   });

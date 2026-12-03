@@ -259,19 +259,28 @@ const SEED = [
 const madridDay = (ms) =>
   new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 
+/** Every game, seeded or played here, with the totals only a finished one has. */
+function allGames(now) {
+  return [
+    ...SEED.map(({ ago, ...s }) => ({ ...s, status: 'finished', startedAt: now - ago - 240_000,
+      finishedAt: now - ago })),
+    ...Object.values(db.sessions).map((s) => ({
+      nickname: s.nickname, difficulty: s.difficulty, startedAt: s.startedAt, finishedAt: s.finishedAt,
+      status: s.finishedAt !== null ? 'finished'
+        : now > s.startedAt + SESSION_MS ? 'abandoned' : 'in_progress',
+      total: s.total, whisperer_count: s.rounds.filter((r) => r.whisperer).length,
+      best_streak: s.bestStreak,
+    })),
+  ];
+}
+
 function leaderboard({ query }) {
   const scope = query.scope ?? 'all';
   const period = query.period ?? 'all_time';
   const now = Date.now();
 
-  const finished = [
-    ...SEED.map((s) => ({ ...s, finishedAt: now - s.ago })),
-    ...Object.values(db.sessions)
-      .filter((s) => s.finishedAt !== null)
-      .map((s) => ({ nickname: s.nickname, total: s.total, difficulty: s.difficulty,
-        whisperer_count: s.rounds.filter((r) => r.whisperer).length,
-        best_streak: s.bestStreak, finishedAt: s.finishedAt })),
-  ].filter((s) => period !== 'today' || madridDay(s.finishedAt) === madridDay(now));
+  const finished = allGames(now).filter((s) => s.status === 'finished'
+    && (period !== 'today' || madridDay(s.finishedAt) === madridDay(now)));
 
   // Each player once, with their best session; ties broken like the game design.
   const best = new Map();
@@ -292,6 +301,38 @@ function leaderboard({ query }) {
   return { scope, period, spot: scope === 'spot' ? SPOT : null, entries: ranked.slice(0, 10), me };
 }
 
+function history({ params: [encoded] }) {
+  const nickname = decodeURIComponent(encoded);
+  if (!NICKNAME.test(nickname)) {
+    throw validation('nickname', 'nickname must be 3-16 letters, digits, _ or -');
+  }
+  const key = nickname.toLowerCase();
+  const games = allGames(Date.now())
+    .filter((s) => s.nickname.toLowerCase() === key)
+    .sort((a, b) => b.startedAt - a.startedAt);
+  const finished = games.filter((s) => s.status === 'finished');
+  const sum = (field) => finished.reduce((total, s) => total + s[field], 0);
+  const max = (field) => Math.max(0, ...finished.map((s) => s[field]));
+
+  return {
+    nickname: db.players[key] ?? games[0]?.nickname ?? nickname,
+    games_finished: finished.length,
+    best_total: max('total'),
+    best_streak: max('best_streak'),
+    whisperer_count: sum('whisperer_count'),
+    sessions: games.slice(0, 20).map((s) => {
+      const done = s.status === 'finished';
+      return {
+        status: s.status, difficulty: s.difficulty, spot: SPOT, started_at: iso(s.startedAt),
+        finished_at: done ? iso(s.finishedAt) : null,
+        total: done ? s.total : null,
+        whisperer_count: done ? s.whisperer_count : null,
+        best_streak: done ? s.best_streak : null,
+      };
+    }),
+  };
+}
+
 function conditions() {
   const level = config.mock.conditions;
   // Like the API: `unknown` means there is no recent reading, so there is no time either.
@@ -303,6 +344,7 @@ const ROUTES = [
   ['GET', /^\/sessions\/([^/]+)$/, 'session', getSession],
   ['POST', /^\/sessions\/([^/]+)\/guesses$/, 'guess', postGuess],
   ['GET', /^\/leaderboard$/, 'leaderboard', leaderboard],
+  ['GET', /^\/players\/([^/]+)\/history$/, 'history', history],
   ['GET', /^\/conditions$/, 'conditions', conditions],
 ];
 

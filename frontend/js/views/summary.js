@@ -1,11 +1,10 @@
-// Results screen: the total of the session and how each round went.
-// The full leaderboard and the player's history are issue #33; this screen only
-// shows where the player stands.
+// Results screen: the total of the session, how each round went and where the
+// player stands, with the way to the full leaderboard and history.
 
 import { QUESTION_NAMES } from '../copy.js';
 import { h, icon } from '../dom.js';
 import { formatNumber, formatValue } from '../format.js';
-import { actionBar, screen } from './parts.js';
+import { actionBar, row, scoreLinks, screen } from './parts.js';
 
 function iconFor(round) {
   if (round.void) return 'dash';
@@ -16,13 +15,14 @@ function iconFor(round) {
 /**
  * @param session  a finished Session (`summary` is set)
  * @param actions.playAgain()
- * @param actions.loadRank(nickname)  GET /api/leaderboard → { me }
+ * @param actions.loadLeaderboard({ nickname })  GET /api/leaderboard → { me }
+ * @param actions.openLeaderboard(), actions.openHistory()
  */
 export function summaryView({ session }, actions) {
   const { summary } = session;
 
   const rank = h('p', { class: 'rank', role: 'status' }, 'Looking up your place…');
-  actions.loadRank(session.nickname).then(
+  actions.loadLeaderboard({ nickname: session.nickname }).then(
     ({ me }) => {
       rank.textContent = me
         ? `You are number ${me.position} on the leaderboard.`
@@ -48,12 +48,11 @@ export function summaryView({ session }, actions) {
 
       h('p', { class: 'total' }, formatNumber(summary.total), h('span', { class: 'total__unit' }, ' points')),
       rank,
+      scoreLinks(actions),
 
       h('dl', { class: 'rows' },
-        h('div', { class: 'row' }, h('dt', {}, 'Nature Whisperer rounds'),
-          h('dd', {}, formatNumber(summary.whisperer_count))),
-        h('div', { class: 'row' }, h('dt', {}, 'Best streak'),
-          h('dd', {}, formatNumber(summary.best_streak)))),
+        row('Nature Whisperer rounds', formatNumber(summary.whisperer_count)),
+        row('Best streak', formatNumber(summary.best_streak))),
 
       h('h2', { class: 'subtitle' }, 'Round by round'),
       h('ol', { class: 'rounds' }, rounds),

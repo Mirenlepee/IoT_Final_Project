@@ -44,6 +44,17 @@ export const DIFFICULTIES = [
   { id: 'hard', name: 'Hard', detail: '5 questions, tighter scoring' },
 ];
 
+export const LEVEL_NAMES = Object.fromEntries(DIFFICULTIES.map((level) => [level.id, level.name]));
+
+// Filters of the leaderboard; the ids are the query values of the API.
+export const SCOPES = [{ id: 'all', name: 'All parks' }, { id: 'spot', name: 'This park' }];
+export const PERIODS = [{ id: 'all_time', name: 'All time' }, { id: 'today', name: 'Today' }];
+
+// A game of the history that has no score.
+export const UNFINISHED = { in_progress: 'In progress', abandoned: 'Not finished' };
+
+export const streakText = (streak) => `Streak: ${streak} ${streak === 1 ? 'hit' : 'hits'} in a row`;
+
 export const VERDICTS = {
   whisperer: { title: 'Nature Whisperer!', detail: 'Almost exactly right. Bonus points.' },
   hit: { title: 'Nice guess', detail: 'Close enough to count as a hit.' },

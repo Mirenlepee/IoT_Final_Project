@@ -247,8 +247,44 @@ player's real `position`, so the UI can show it below the top 10. It is `null` i
 no `nickname` was sent or the player has no finished session in that view.
 `spot` is the spot object when `scope` is `spot`, otherwise `null`.
 
-The history of a player (their sessions and best streaks, #33) will extend this
-contract in the pull request of that issue.
+### `GET /api/players/{nickname}/history` — a player's games
+
+Added by #33. `nickname` follows the same rule as in `POST /api/sessions`, in any
+capitalisation. Response `200`:
+
+```json
+{
+  "nickname": "Ane",
+  "games_finished": 1,
+  "best_total": 510,
+  "best_streak": 5,
+  "whisperer_count": 2,
+  "sessions": [
+    { "status": "finished", "difficulty": "hard",
+      "spot": { "id": "dona-casilda", "name": "Parque de Doña Casilda" },
+      "started_at": "2026-12-01T10:02:11Z", "finished_at": "2026-12-01T10:09:40Z",
+      "total": 510, "whisperer_count": 2, "best_streak": 5 }
+  ]
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `nickname` | As stored (the first spelling used); as requested if it never played |
+| `games_finished`, `best_total`, `best_streak`, `whisperer_count` | Over **all** the finished sessions. `whisperer_count` adds up the Nature Whisperer rounds: above 0, the player has the badge |
+| `sessions` | The latest 20 sessions of any status, newest first |
+| `status` | `finished`, `in_progress` or `abandoned` (passed its 15 minutes) |
+| `finished_at`, `total`, `whisperer_count`, `best_streak` of a session | `null` unless `status` is `finished` |
+
+A nickname that never played is not an error: the counts are `0` and `sessions`
+is empty. Errors: `422 validation_error`.
+
+A session in the history carries **no id**: with the id of a game in progress,
+anybody who knows the nickname could answer its questions.
+
+The *current* streak is not part of the history: streaks start at 0 in every
+session (game design, *Streaks*), so it is `Session.streak` of the game in
+progress.
 
 ### `GET /api/conditions` — verdict for a walk (#21, #26)
 
@@ -273,6 +309,9 @@ does Grafana on the LAN. A player who wants to cheat can look there. This is
 accepted for the MVP: there are no accounts or prizes, and the leaderboard is a
 friendly one. If it becomes a problem, the readings endpoints could be limited to
 the station keeper.
+
+For the same reason (no accounts), anybody can ask for the history of any
+nickname. It holds scores, spots and times of play, and no personal data.
 
 ## Resolved points
 

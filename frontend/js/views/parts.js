@@ -2,6 +2,7 @@
 
 import { describeError } from '../copy.js';
 import { h, icon } from '../dom.js';
+import { formatNumber } from '../format.js';
 
 /**
  * The questions of the session as the stretches of a trail, each painted like a
@@ -57,6 +58,43 @@ export async function withBusy(button, busyLabel, task) {
     button.removeAttribute('aria-busy');
     button.textContent = label;
   }
+}
+
+/** One "label … value" line of a <dl class="rows">. */
+export function row(label, value, { strong = false } = {}) {
+  return h('div', { class: strong ? 'row row--strong' : 'row' },
+    h('dt', {}, label), h('dd', {}, value));
+}
+
+/** "★ 2 Nature Whisperer": the near-perfect rounds of a game, next to its score. */
+export function whispererMark(count) {
+  return h('span', { class: 'mark' }, icon('star'), `${formatNumber(count)} Nature Whisperer`);
+}
+
+/**
+ * A choice between a few options, side by side. They are radio buttons, so the
+ * keyboard and screen readers know them, and the selected one shows without colour.
+ * @param options  [{ id, name }]
+ */
+export function segmented({ label, name, options, value, onChange }) {
+  return h('fieldset', { class: 'segmented' },
+    h('legend', { class: 'visually-hidden' }, label),
+    options.map((option) =>
+      h('label', { class: 'choice choice--compact' },
+        h('input', {
+          type: 'radio', name, value: option.id, checked: option.id === value,
+          onChange: () => onChange(option.id),
+        }),
+        h('span', { class: 'choice__name' }, option.name))));
+}
+
+/** The two ways into the scores, from the start and the results screens. */
+export function scoreLinks(actions) {
+  return h('div', { class: 'links' },
+    h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => actions.openLeaderboard() },
+      'Leaderboard'),
+    h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => actions.openHistory() },
+      'My games'));
 }
 
 /** The fixed bar at the bottom of a screen, where a thumb rests. */

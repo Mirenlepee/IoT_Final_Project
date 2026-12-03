@@ -488,6 +488,120 @@
   font-weight: 800;
 }
 
+/* ---------------------------------------------- leaderboard and history */
+
+.links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.links .btn {
+  padding-inline: 8px;
+  font-size: 1.125rem;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice--compact {
+  column-gap: 10px;
+  padding-inline: 10px;
+  font-size: 1rem;
+}
+
+.choice--compact input {
+  grid-row: auto;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.ranking {
+  border-top: var(--border);
+}
+
+.entry {
+  display: grid;
+  /* minmax: a nickname of 16 wide letters wraps instead of widening the page. */
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px;
+  border-bottom: 2px solid var(--mist);
+}
+
+.entry .round__name {
+  overflow-wrap: anywhere;
+}
+
+.entry__position {
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* The player's own row also says "(you)", so it does not depend on the tint. */
+.entry--me {
+  background: var(--yellow-tint);
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.mark .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: var(--yellow);
+  stroke-width: 2;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--yellow-tint);
+}
+
+.badge .icon {
+  width: 3rem;
+  height: 3rem;
+  fill: var(--yellow);
+  stroke-width: 1.5;
+}
+
+.badge__title {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.round__status {
+  color: var(--stone);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 /* ----------------------------------------------------------------- banner */
 
 .banner {

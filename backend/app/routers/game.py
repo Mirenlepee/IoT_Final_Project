@@ -4,6 +4,7 @@
     GET  /api/sessions/{id}                                         -> Session (resume after a reload)
     POST /api/sessions/{id}/guesses    {"question", "value"}        -> {result, session}
     GET  /api/leaderboard?scope=&period=&nickname=
+    GET  /api/players/{nickname}/history                            (#33)
 
 **The real value is never in a response before the guess**: a Session only
 holds the question (id, quantity, unit, range); the value is measured when the
@@ -26,7 +27,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Path, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.errors import ApiError
@@ -38,6 +39,7 @@ from storage.repository import ABANDON_AFTER, LOCAL_TZ
 router = APIRouter(tags=["game"])
 
 NICKNAME_PATTERN = r"^[A-Za-z0-9_-]{3,16}$"
+HISTORY_LIMIT = 20  # sessions listed in a player's history; the totals count them all
 
 
 # --- Models (shapes of docs/api-contract.md) ------------------------------------------------------
@@ -164,6 +166,38 @@ class Leaderboard(BaseModel):
     me: LeaderboardRow | None
 
 
+class HistorySession(BaseModel):
+    """One session of a player's history. **No session id on purpose**: with the
+    id of a game in progress anybody could answer its questions."""
+
+    status: Literal["finished", "in_progress", "abandoned"]
+    difficulty: str
+    spot: SpotOut
+    started_at: str
+    finished_at: str | None
+    total: int | None = Field(description="null unless the session is finished, like the two below")
+    whisperer_count: int | None
+    best_streak: int | None
+
+
+class PlayerHistory(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "nickname": "Ane", "games_finished": 1, "best_total": 510, "best_streak": 5, "whisperer_count": 2,
+        "sessions": [{
+            "status": "finished", "difficulty": "hard",
+            "spot": {"id": "dona-casilda", "name": "Parque de Doña Casilda"},
+            "started_at": "2026-12-01T10:02:11.000Z", "finished_at": "2026-12-01T10:09:40.000Z",
+            "total": 510, "whisperer_count": 2, "best_streak": 5,
+        }],
+    }]})
+    nickname: str
+    games_finished: int
+    best_total: int
+    best_streak: int
+    whisperer_count: int
+    sessions: list[HistorySession]
+
+
 # --- Helpers -----------------------------------------------------------------------------------------
 
 # Session id -> [its lock, number of requests using it]. Entries are removed
@@ -265,6 +299,18 @@ def _row(entry: LeaderboardEntry) -> LeaderboardRow:
                           difficulty=entry.difficulty, finished_at=entry.finished_at)
 
 
+def _history_session(session: Session, spot: SpotOut) -> HistorySession:
+    finished = session.status == "finished"
+    return HistorySession(
+        status="in_progress" if session.status == "active" else session.status,
+        difficulty=session.difficulty.value, spot=spot,
+        started_at=session.started_at, finished_at=session.finished_at,
+        total=session.total if finished else None,
+        whisperer_count=session.whisperer_count if finished else None,
+        best_streak=session.best_streak if finished else None,
+    )
+
+
 # --- Endpoints ---------------------------------------------------------------------------------------------
 
 
@@ -354,3 +400,25 @@ def leaderboard(
         entries=[_row(e) for e in entries], me=_row(me) if me else None,
     )
 
+
+@router.get("/players/{nickname}/history", response_model=PlayerHistory, summary="A player's history")
+def player_history(
+    request: Request,
+    nickname: Annotated[str, Path(pattern=NICKNAME_PATTERN, description="Any capitalisation")],
+) -> PlayerHistory:
+    """The latest sessions of a player, newest first, and the totals over all the
+    finished ones. A nickname that never played has an empty history."""
+    repo = _repo(request)
+    repo.abandon_stale_sessions(now=_now(request))
+    try:
+        nickname = repo.get_player(nickname).nickname  # the spelling first used
+    except NotFoundError:
+        pass
+    stats = repo.player_stats(nickname)
+    spots = {spot.id: SpotOut(id=spot.id, name=spot.name) for spot in repo.list_spots()}
+    return PlayerHistory(
+        nickname=nickname, games_finished=stats.games_finished, best_total=stats.best_total,
+        best_streak=stats.best_streak, whisperer_count=stats.whisperer_count,
+        sessions=[_history_session(session, spots[session.spot_id])
+                  for session in repo.player_history(nickname, limit=HISTORY_LIMIT)],
+    )
