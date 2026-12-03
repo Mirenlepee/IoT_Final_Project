@@ -105,6 +105,7 @@ UI (#28) and its mock are built on:
 | `GET /api/sessions/{id}` | The Session, to resume after a reload. `404 session_not_found`, `410 session_expired` |
 | `POST /api/sessions/{id}/guesses` `{"question", "value"}` | Measures the real value **now**, scores the guess and returns `{result, session}`. `409 question_mismatch` (double tap) / `session_finished`, `422 invalid_guess` (nothing consumed) |
 | `GET /api/leaderboard?scope=all\|spot&period=all_time\|today&nickname=` | Top 10 (best session per player) and the player's own row in `me` |
+| `GET /api/players/{nickname}/history` | The player's latest 20 sessions and the totals over all the finished ones (#33). No session ids |
 
 **The real value is never in a response before the guess**: it is measured
 when the guess arrives. The API asks the station daemon over MQTT
@@ -122,6 +123,7 @@ curl -X POST $API/api/sessions -H "$J" -d '{"nickname":"ane","difficulty":"norma
 curl -X POST $API/api/sessions/<id>/guesses -H "$J" -d '{"question":"temperature","value":18}'
 # ...one guess per question (the response says the next one) until "status": "finished"
 curl "$API/api/leaderboard?scope=spot&period=today&nickname=ane"
+curl "$API/api/players/ane/history"
 ```
 
 ### Errors

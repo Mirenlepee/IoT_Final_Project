@@ -70,6 +70,16 @@ class Session:
 
 
 @dataclass(frozen=True)
+class PlayerStats:
+    """Totals over the finished sessions of one player."""
+
+    games_finished: int
+    best_total: int
+    best_streak: int
+    whisperer_count: int
+
+
+@dataclass(frozen=True)
 class LeaderboardEntry:
     rank: int
     nickname: str
@@ -309,6 +319,19 @@ class GameRepository:
             (nickname, limit),
         ).fetchall()
         return [self._session(row) for row in rows]
+
+    def player_stats(self, nickname: str) -> PlayerStats:
+        """Totals over all the finished sessions, not only the ones ``player_history``
+        returns. All zeros for a nickname that never finished a game."""
+        row = self.conn.execute(
+            "SELECT COUNT(*) AS games_finished, COALESCE(MAX(s.total), 0) AS best_total, "
+            "COALESCE(MAX(s.best_streak), 0) AS best_streak, "
+            "COALESCE(SUM(s.whisperer_count), 0) AS whisperer_count "
+            "FROM sessions s JOIN players p ON p.id = s.player_id "
+            "WHERE p.nickname = ? AND s.status = 'finished'",
+            (nickname,),
+        ).fetchone()
+        return PlayerStats(**dict(row))
 
     # --- Leaderboard -------------------------------------------------------------------
 
