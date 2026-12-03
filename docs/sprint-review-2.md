@@ -45,21 +45,21 @@ See the table at the end of the
 [demo instructions](../README.md#demo-on-the-raspberry-pi). If the Pi cannot be
 used at all, the same chain runs on a laptop with `--mode simulated`; say so.
 
-## Sprint 2 status (2 December)
+## Sprint 2 status (updated 3 December)
 
 | Area | Issues | State |
 |------|--------|-------|
-| Station and MQTT | #16, #17, #22, #31 | Closed; the fixes to run on the real sensors are merged ([#82](https://github.com/Mirenlepee/IoT_Final_Project/pull/82)), not yet tried on the Pi |
+| Station and MQTT | #16, #17, #22, #31 | Closed; the fixes to run on the real sensors are merged ([#82](https://github.com/Mirenlepee/IoT_Final_Project/pull/82)), a game ran on the Pi with the real sensors on 3 December |
 | Storage and visualisation | #18, #19, #20 | Closed |
 | API, database, game logic, conditions | #21, #23–#27, #30 | Closed; several players at once fixed ([#80](https://github.com/Mirenlepee/IoT_Final_Project/pull/80)) |
 | CI | #29 | Closed |
-| Web UI | #28 | **Open**: works against the API ([#79](https://github.com/Mirenlepee/IoT_Final_Project/pull/79)); a round from a real phone is still to be done |
-| This review | #32 | Open |
+| Web UI | #28 | Closed: works against the API ([#79](https://github.com/Mirenlepee/IoT_Final_Project/pull/79)); first game played from a phone against the Pi on 3 December |
+| This review | #32 | Closed |
 
 Checked on 2 December on a laptop: station → MQTT → InfluxDB → Grafana, and
 whole games at the three levels from the web UI against the API, with simulated
-sensors and with the hardware drivers on fake electronics. **Not yet checked on
-the Pi with the real sensors.**
+sensors and with the hardware drivers on fake electronics. On 3 December a game
+was played from a phone against the Raspberry Pi with the real sensors.
 
 ## Retrospective (draft, to agree as a team)
 
@@ -91,7 +91,7 @@ the Pi with the real sensors.**
 - Every change to the game is tried end to end before closing its issue.
 - Run `check_env.py` on the Pi before closing a hardware issue.
 
-## Sprint 3 plan (proposal, to agree as a team)
+## Sprint 3 plan (agreed on 3 December)
 
 Delivery is on **11 December**. The
 [backlog](product-backlog.md#moscow-and-the-mvp-cut-line) already says what goes
@@ -104,17 +104,18 @@ first: the *Could* items.
 **Balance the work.** Open Sprint 3 issues: sararegalado 10, Mirenlepee 3,
 lucasEcheverria 2, luca-mix 1, nobody 2. Suggested changes:
 
-- #35 (game → actuators, nobody): lucasEcheverria, who wrote the actuator rules.
+- #35 (game → actuators): not assigned yet; someone takes it as other work
+  finishes.
 - #46 (public repository): Mirenlepee, because changing visibility needs the owner.
 - #45: each person for their own code.
 - #47 and #50: everyone.
 
 | When | Work |
 |------|------|
-| 3–4 Dec | Phone round (closes #28); #35, #40 (start at boot), #33 (leaderboard and history) |
+| 3–4 Dec | Phone round (#28, done on 3 December); #35, #40 (start at boot), #33 (leaderboard and history) |
 | 5–7 Dec | #36 (analytics), #43 (OpenAPI); then the *Should* items |
-| 7–8 Dec | #41 field test, which needs #40 and #28 |
-| 9 Dec | Fix what the field test finds; #47 bug bash; #44 README and wiki; #46 |
+| 7–8 Dec | #41 field test: not done, there is no battery to power the station outdoors |
+| 9 Dec | #47 bug bash; #44 README and wiki; #46 |
 | 10 Dec | #48 release `v1.0`; #49 ALUD submission |
 | 11 Dec | Margin only |
 
