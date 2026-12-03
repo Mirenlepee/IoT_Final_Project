@@ -115,8 +115,9 @@ the **Pi runs its own access point** (NetworkManager hotspot, e.g. SSID
 `NatureGuess`, UI at `http://10.42.0.1:8000`). The phones then have no internet
 through the Pi, which is fine because the game does not need it. External data
 is fetched only when the Pi itself has an uplink (campus Wi-Fi, Ethernet or a
-USB-tethered phone). Setting this up belongs to #31 and #40, and is validated in
-the field test (#41).
+USB-tethered phone). Setting this up belongs to #31 and #40. It will not be
+validated in a park: the field test (#41) is
+[out of the MVP](product-backlog.md#cut-on-3-december).
 
 **Time:** with no internet there is no NTP. The Pi 5 has a built-in RTC that
 needs a backup battery (#31). Without it, timestamps after a reboot in the park
@@ -502,7 +503,7 @@ Short records in the form *context → options → decision → consequences*.
 
 | Question | Resolved in |
 |----------|-------------|
-| Access point and uplink on the Pi 5 at the same time (one radio), or a USB Wi-Fi dongle | #31, #40, field test #41 |
+| Access point and uplink on the Pi 5 at the same time (one radio), or a USB Wi-Fi dongle | #31, #40 |
 | RTC backup battery for correct time offline | #31 |
 | Mosquitto users and passwords for LAN debugging (`.env` + password file) | #16 |
 | Daemon interval and samples per reading, after measuring sensor noise | #7–#9, #17 |

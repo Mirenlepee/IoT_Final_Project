@@ -288,6 +288,8 @@ Round 5 checks the rounding rule: Python's `round(130.5)` would give 130.
 
 - Revisit the tolerances and the light input range with the real sensor data
   from #7, #8 and #9.
-- Balance the difficulty factors and the shared leaderboard after the first
-  playtest (Sprint 3, [#41](https://github.com/Mirenlepee/IoT_Final_Project/issues/41)).
+- Balance the difficulty factors and the shared leaderboard with playtesting.
+  The outdoor field test ([#41](https://github.com/Mirenlepee/IoT_Final_Project/issues/41))
+  is [out of the MVP](product-backlog.md#cut-on-3-december), so they have not
+  been balanced with play in a park.
 - Confirm the LED and buzzer feedback with the actuators available ([#10](https://github.com/Mirenlepee/IoT_Final_Project/issues/10)).
