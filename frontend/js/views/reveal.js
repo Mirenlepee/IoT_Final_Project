@@ -1,9 +1,9 @@
 // Reveal screen: your guess against the real value, and what it scored.
 
-import { CONDITIONS, VERDICTS } from '../copy.js';
+import { CONDITIONS, streakText, VERDICTS } from '../copy.js';
 import { h, icon } from '../dom.js';
 import { formatNumber, formatValue } from '../format.js';
-import { actionBar, screen, trail } from './parts.js';
+import { actionBar, row, screen, trail } from './parts.js';
 
 const ICON_OF = { whisperer: 'star', hit: 'check', miss: 'cross', void: 'dash' };
 const CONDITIONS_ICON = { good: 'check', fair: 'dash', poor: 'cross', unknown: 'dash' };
@@ -28,12 +28,6 @@ function bigValue(value, unit) {
     h('span', { class: 'versus__number' }, formatNumber(value)),
     h('span', { class: 'versus__unit' }, unit),
   ];
-}
-
-/** One row of the scoring breakdown. */
-function row(label, value, { strong = false } = {}) {
-  return h('div', { class: strong ? 'row row--strong' : 'row' },
-    h('dt', {}, label), h('dd', {}, value));
 }
 
 /**
@@ -102,8 +96,7 @@ export function revealView({ session, result, results }, actions) {
       ],
 
       h('dl', { class: 'rows' }, scoring),
-      result.streak > 0 && h('p', { class: 'streak' },
-        `Streak: ${result.streak} ${result.streak === 1 ? 'hit' : 'hits'} in a row`),
+      result.streak > 0 && h('p', { class: 'streak' }, streakText(result.streak)),
       conditions,
     ],
     actions: actionBar(

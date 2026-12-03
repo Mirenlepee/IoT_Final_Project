@@ -1,6 +1,6 @@
 // Question screen: read the question, type a number, check it.
 
-import { HINTS, PROMPTS } from '../copy.js';
+import { HINTS, PROMPTS, streakText } from '../copy.js';
 import { h } from '../dom.js';
 import { formatNumber, formatValue } from '../format.js';
 import { actionBar, errorBanner, screen, trail, withBusy } from './parts.js';
@@ -89,6 +89,7 @@ export function questionView({ session, results }, actions) {
     ],
     body: [
       h('h1', { class: 'title', id: 'prompt', tabindex: '-1' }, PROMPTS[question.id]),
+      session.streak > 0 && h('p', { class: 'streak' }, streakText(session.streak)),
       form,
       session.hints && h('details', { class: 'hints' },
         h('summary', {}, 'Need a hint?'),
