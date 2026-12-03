@@ -28,7 +28,7 @@ on purpose:
 | Add to the URL | Effect |
 |----------------|--------|
 | `&latency=1500` | Slow network: shows the loading states |
-| `&fail=guess` | The first guess fails (`start`, `guess`, `session`, `conditions`, `leaderboard` or `network`) so the error and the retry can be seen. `&failures=3` fails the first three calls |
+| `&fail=guess` | The first guess fails (`start`, `guess`, `session`, `conditions`, `leaderboard`, `history` or `network`) so the error and the retry can be seen. `&failures=3` fails the first three calls |
 | `&void=2` | Round 2 is void: the station could not measure |
 | `&conditions=poor` | Verdict returned by `/api/conditions` (`good`, `fair`, `poor`, `unknown`) |
 
@@ -93,6 +93,18 @@ qrencode -s 10 -o play.png 'http://10.42.0.1:8000/'
 
 The first image contains the password: print it, but do not commit it.
 
+## Leaderboard and history
+
+Both open from the start and the results screens, and **Back** returns there.
+
+- **Leaderboard:** all parks or the station's park, all time or today; the
+  player's own row is marked, and shown below the top 10 when they are not in it.
+- **My games:** the Nature Whisperer badge, best score and streak, and the latest
+  games of the last nickname used on the phone.
+
+Streaks start at 0 in every game, so the current one is on the question and
+reveal screens, and "My games" shows the best ones.
+
 ## Layout
 
 | Path | What it is |
@@ -101,8 +113,8 @@ The first image contains the password: print it, but do not commit it.
 | `css/base.css` | Colours, type and the rules of the look (read it before changing a colour) |
 | `css/screens.css` | Layout and components |
 | `js/main.js` | Entry point: which screen to show, and the moves between them |
-| `js/views/` | One module per screen (`start`, `question`, `reveal`, `summary`) and the shared `parts.js`. They build DOM and call actions; they never fetch |
-| `js/api.js` | The five calls of the contract. The only place that knows about HTTP |
+| `js/views/` | One module per screen (`start`, `question`, `reveal`, `summary`, `leaderboard`, `history`) and the shared `parts.js`. They build DOM and call actions; they never fetch |
+| `js/api.js` | The calls of the contract. The only place that knows about HTTP |
 | `js/mock/server.js` | The mock of the contract, loaded only with `?mock` |
 | `js/copy.js` | Every word the player reads, so the UI can be translated |
 | `js/config.js`, `errors.js`, `storage.js`, `dom.js`, `format.js` | Settings, the `ApiError` type, what the phone remembers, DOM helpers, number formatting |
