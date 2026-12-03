@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 
-from station.sensors.base import StationConfig
 from station.sensors.light import (
     ADC_MAX,
     LightCalibration,
@@ -57,16 +56,26 @@ def test_missing_calibration_returns_none(tmp_path) -> None:
     assert load_calibration(tmp_path / "missing.json") is None
 
 
-def test_sensor_returns_lux_and_raw_values() -> None:
+def test_sensor_returns_lux_and_raw_values(tmp_path) -> None:
     adc = FakeADC([(800, 1300, 39.0)] * 5)
-    config = StationConfig()
-    sensor = LightSensor(adc=adc, calibration_path=config.light_calibration_path)
+    # Use a path that cannot exist: asserting on the repository's default path
+    # made the test fail as soon as a calibration file was committed.
+    sensor = LightSensor(adc=adc, calibration_path=tmp_path / "missing.json")
     reading = sensor.read()
     assert reading.valid
     assert set(reading.fields) == {"light"}
     assert reading.fields["light"] > 0
     assert reading.raw["adc"] == 800
-    assert not reading.calibrated, "no calibration file yet -> provisional curve"
+    assert not reading.calibrated, "missing file -> provisional curve"
+
+
+def test_sensor_uses_a_saved_calibration(tmp_path) -> None:
+    path = tmp_path / "light.json"
+    save_calibration(path, LightCalibration(a=2.0, b=1.5))
+    sensor = LightSensor(adc=FakeADC([(100, 0, 0)] * 5), calibration_path=path)
+    reading = sensor.read()
+    assert reading.calibrated
+    assert reading.fields["light"] == pytest.approx(2000.0, rel=1e-3)
 
 
 def test_sensor_rejects_saturation() -> None:
