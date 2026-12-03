@@ -49,7 +49,7 @@ used at all, the same chain runs on a laptop with `--mode simulated`; say so.
 
 | Area | Issues | State |
 |------|--------|-------|
-| Station and MQTT | #16, #17, #22, #31 | Closed; the fixes to run on the real sensors are merged ([#82](https://github.com/Mirenlepee/IoT_Final_Project/pull/82)), a game ran on the Pi with the real sensors on 3 December |
+| Station and MQTT | #16, #17, #22, #31 | Closed; the fixes to run on the real sensors are merged ([#82](https://github.com/Mirenlepee/IoT_Final_Project/pull/82)), a game ran on the Pi with the real sensors on 3 December. The battery part of #31 was not done |
 | Storage and visualisation | #18, #19, #20 | Closed |
 | API, database, game logic, conditions | #21, #23–#27, #30 | Closed; several players at once fixed ([#80](https://github.com/Mirenlepee/IoT_Final_Project/pull/80)) |
 | CI | #29 | Closed |
