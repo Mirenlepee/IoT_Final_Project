@@ -1,5 +1,5 @@
 // Client of the game API (docs/api-contract.md). Every screen goes through these
-// five functions, so swapping the mock for the real API changes nothing else.
+// functions, so swapping the mock for the real API changes nothing else.
 
 import { config } from './config.js';
 import { ApiError } from './errors.js';
@@ -68,6 +68,10 @@ export const submitGuess = (id, { question, value }) =>
 /** GET /api/leaderboard → { entries, me, ... } */
 export const getLeaderboard = ({ scope = 'all', period = 'all_time', nickname } = {}) =>
   request('GET', '/leaderboard', { query: { scope, period, nickname } });
+
+/** GET /api/players/{nickname}/history → { sessions, games_finished, ... } */
+export const getHistory = (nickname) =>
+  request('GET', `/players/${encodeURIComponent(nickname)}/history`);
 
 /** GET /api/conditions → { level: 'good' | 'fair' | 'poor' | 'unknown', ts } */
 export const getConditions = () => request('GET', '/conditions');
