@@ -1,0 +1,20 @@
+[Unit]
+Description=Nature Guess REST API
+Requires=nature-guess-stack.service
+After=network-online.target nature-guess-stack.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=station
+Group=station
+WorkingDirectory=/opt/nature-guess/current/backend
+EnvironmentFile=-/etc/nature-guess/nature-guess.env
+Environment=INFLUXDB_URL=http://127.0.0.1:8086
+ExecStart=/opt/nature-guess/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
