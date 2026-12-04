@@ -15,7 +15,7 @@ import logging
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Protocol
+from typing import Any, Protocol
 
 from storage import to_iso
 
@@ -65,6 +65,10 @@ class ReadingsStore(Protocol):
         limit: int,
     ) -> list[HistoryRow]:
         """Rows in ``[start, stop)``, oldest first, only after ``after`` if given, at most ``limit``."""
+        ...
+
+    def daily(self, spot: str, start: datetime, stop: datetime) -> list[dict[str, Any]]:
+        """Raw sensor values for ``spot`` in the half-open interval ``[start, stop)``."""
         ...
 
     def close(self) -> None: ...
@@ -139,6 +143,21 @@ def history_query(
     return query
 
 
+def daily_query(bucket: str, spot: str, start: datetime, stop: datetime) -> str:
+    if not SLUG.match(spot):
+        raise ValueError(f"invalid spot id: {spot!r}")
+    fields = " or ".join(f"r._field == {json.dumps(sensor)}" for sensor in SENSORS)
+    return (
+        f"from(bucket: {json.dumps(bucket)})\n"
+        f"  |> range(start: {_flux_time(start)}, stop: {_flux_time(stop)})\n"
+        f"  |> filter(fn: (r) => r._measurement == {json.dumps(MEASUREMENT)} and "
+        f"r.location == {json.dumps(spot)})\n"
+        f"  |> filter(fn: (r) => {fields})\n"
+        '  |> keep(columns: ["_time", "_field", "_value"])\n'
+        '  |> sort(columns: ["_time"])\n'
+    )
+
+
 # --- InfluxDB implementation ---------------------------------------------------------------
 
 
@@ -183,6 +202,17 @@ class InfluxReadingsStore:
                         values={s: _number(record.values.get(s), averaged=every is not None) for s in sensors},
                     )
                 )
+        return rows
+
+    def daily(self, spot: str, start: datetime, stop: datetime) -> list[dict[str, Any]]:
+        rows = []
+        for table in self._query(daily_query(self.bucket, spot, start, stop)):
+            for record in table.records:
+                rows.append({
+                    "_time": record.get_time().astimezone(timezone.utc),
+                    "_field": record.get_field(),
+                    "_value": record.get_value(),
+                })
         return rows
 
     def close(self) -> None:

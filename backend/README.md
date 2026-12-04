@@ -67,9 +67,14 @@ Examples of each response are in `/docs`.
 | `GET /api/readings/latest` | Newest value of each sensor in the last 24 h, with unit, time and `stale` (older than 5 min). 404 if the station sent nothing |
 | `GET /api/readings?from=&to=&sensor=&every=&limit=` | History in `[from, to)`, oldest first. Defaults: last 24 h, all sensors, raw points. `sensor` can be repeated; `every` (`1m` … `1d`) averages per window; at most 31 days and 1000 points per page, with `next` pointing to the following page |
 | `GET /api/conditions` | Walk verdict (docs/conditions.md) from the latest fresh values, with reasons and the readings used |
+| `GET /api/reports/daily?spot=&day=` | UTC-day sensor statistics and game misjudgement ranking for one spot. `day` defaults to today in UTC |
 
-All three take an optional `station` (default `STATION_ID`) and answer 503
+The readings endpoints take an optional `station` (default `STATION_ID`) and answer 503
 `readings_unavailable` when InfluxDB is down; the game endpoints keep working.
+The daily report summarizes each sensor's count, mean, median, minimum, maximum
+and hourly trend. Its game ranking uses mean lost base-score points per
+quantity, considering only non-void rounds from finished sessions at that spot
+on the selected day. The report also answers 503 if InfluxDB is unavailable.
 
 **With simulated data, in development** — the whole real pipeline (daemon #17
 → Mosquitto → Telegraf #18 → InfluxDB) with simulated sensors, from the

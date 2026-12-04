@@ -13,6 +13,7 @@ from app.readings_store import (
     HistoryRow,
     LatestValue,
     ReadingsUnavailable,
+    daily_query,
     history_query,
     latest_query,
 )
@@ -41,6 +42,12 @@ class FakeStore:
             raise ReadingsUnavailable("connection refused")
         rows = [r for r in self._rows if start <= r.ts < stop and (after is None or r.ts > after)]
         return [HistoryRow(r.ts, {s: r.values.get(s) for s in sensors}) for r in rows][:limit]
+
+    def daily(self, spot, start, stop):
+        self.calls.append(("daily", spot, start, stop))
+        if self.fail:
+            raise ReadingsUnavailable("connection refused")
+        return []
 
     def close(self):
         pass
@@ -278,6 +285,18 @@ def test_history_query_with_window_cursor_and_limit():
     assert "aggregateWindow(every: 10m, fn: mean, createEmpty: false)" in flux
     assert 'r._time > time(v: "2026-11-17T09:30:00.000Z")' in flux
     assert "pivot(" in flux and "limit(n: 501)" in flux
+
+
+def test_daily_query_filters_the_selected_spot_and_day():
+    flux = daily_query("sensor-data", "dona-casilda", NOW - timedelta(days=1), NOW)
+    assert 'r.location == "dona-casilda"' in flux
+    assert 'range(start: time(v: "2026-11-16T10:00:00.000Z"), stop: time(v: "2026-11-17T10:00:00.000Z"))' in flux
+    assert 'r._field == "temperature"' in flux and 'r._field == "distance"' in flux
+
+
+def test_daily_query_rejects_unsafe_spot_id():
+    with pytest.raises(ValueError):
+        daily_query("sensor-data", 'x") |> drop()', NOW - timedelta(days=1), NOW)
 
 
 @pytest.mark.parametrize(

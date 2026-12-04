@@ -278,6 +278,21 @@ class GameRepository:
             "SELECT * FROM rounds WHERE session_id = ? ORDER BY round_number", (session_id,)
         ).fetchall()
 
+    def rounds_for_analytics(self, spot_id: str, start: str, stop: str) -> list[dict]:
+        """Finished-session rounds for a spot in the half-open UTC interval ``[start, stop)``."""
+        rows = self.conn.execute(
+            """
+            SELECT r.question, r.guess, r.actual, r.void, s.difficulty
+            FROM rounds r JOIN sessions s ON s.id = r.session_id
+            WHERE s.spot_id = ? AND s.status = 'finished'
+              AND r.created_at >= ? AND r.created_at < ?
+              AND r.void = 0
+            ORDER BY r.created_at, r.session_id, r.round_number
+            """,
+            (spot_id, start, stop),
+        )
+        return [dict(row) for row in rows]
+
     def finish_session(self, session_id: int, now: datetime | None = None) -> Session:
         """Close the session and store its summary, computed from its rounds."""
         session = self.get_session(session_id)

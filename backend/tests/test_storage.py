@@ -170,6 +170,36 @@ def test_doc_example_session_is_stored_with_its_summary(repo):
     assert [r["question"] for r in rounds] == ["temperature", "humidity", "light", "distance_object"]
 
 
+def test_analytics_rounds_are_limited_to_finished_spot_sessions_and_utc_day(repo):
+    play_session(repo, "same-spot", PERFECT)
+    play_session(repo, "other-spot", PERFECT, spot="europa")
+    play_session(repo, "next-day", PERFECT, start=T0 + timedelta(days=1))
+    player = repo.get_or_create_player("active")
+    game = GameSession(Difficulty.NORMAL, order=NORMAL_ORDER)
+    active_session = repo.create_session(
+        player.id, "dona-casilda", Difficulty.NORMAL, NORMAL_ORDER, now=T0
+    )
+    repo.record_round(active_session, game.play(18, 18), now=T0 + timedelta(seconds=1))
+    void_player = repo.get_or_create_player("void-round")
+    void_game = GameSession(Difficulty.NORMAL, order=NORMAL_ORDER)
+    void_session = repo.create_session(
+        void_player.id, "dona-casilda", Difficulty.NORMAL, NORMAL_ORDER, now=T0
+    )
+    repo.record_round(void_session, void_game.play(18, None), now=T0 + timedelta(seconds=2))
+    repo.finish_session(void_session, now=T0 + timedelta(minutes=3))
+
+    rows = repo.rounds_for_analytics(
+        "dona-casilda",
+        to_iso(T0),
+        to_iso(T0 + timedelta(days=1)),
+    )
+
+    assert len(rows) == 4
+    assert {row["question"] for row in rows} == {
+        "temperature", "humidity", "light", "distance_object"
+    }
+
+
 def test_void_round_is_stored_with_null_actual(repo):
     player = repo.get_or_create_player("ane")
     game = GameSession(Difficulty.NORMAL, order=NORMAL_ORDER)

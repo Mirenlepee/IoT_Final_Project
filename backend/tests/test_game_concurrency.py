@@ -39,6 +39,12 @@ class NoReadings:
     def latest(self, station, since):
         return {}
 
+    def history(self, *args):
+        return []
+
+    def daily(self, *args):
+        return []
+
     def close(self):
         pass
 
