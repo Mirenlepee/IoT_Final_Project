@@ -43,6 +43,9 @@ class FakeReadings:
     def history(self, *args):
         return []
 
+    def daily(self, *args):
+        return []
+
     def close(self):
         pass
 

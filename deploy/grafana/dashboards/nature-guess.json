@@ -371,6 +371,22 @@
       }],
       "title": "Disk used",
       "type": "stat"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "nature-guess-influxdb" },
+      "fieldConfig": {
+        "defaults": { "color": { "mode": "palette-classic" } },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 19 },
+      "id": 11,
+      "options": { "showHeader": true },
+      "targets": [{
+        "query": "base = from(bucket: \"sensor-data\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"sensor_reading\")\n  |> filter(fn: (r) => r.device =~ /^${device:regex}$/)\n  |> filter(fn: (r) => r.location =~ /^${location:regex}$/)\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\nmean = base |> set(key: \"statistic\", value: \"mean\")\nmedian = from(bucket: \"sensor-data\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"sensor_reading\")\n  |> filter(fn: (r) => r.device =~ /^${device:regex}$/)\n  |> filter(fn: (r) => r.location =~ /^${location:regex}$/)\n  |> aggregateWindow(every: 1d, fn: median, createEmpty: false)\n  |> set(key: \"statistic\", value: \"median\")\nminimum = from(bucket: \"sensor-data\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"sensor_reading\")\n  |> filter(fn: (r) => r.device =~ /^${device:regex}$/)\n  |> filter(fn: (r) => r.location =~ /^${location:regex}$/)\n  |> aggregateWindow(every: 1d, fn: min, createEmpty: false)\n  |> set(key: \"statistic\", value: \"min\")\nmaximum = from(bucket: \"sensor-data\")\n  |> range(start: -7d)\n  |> filter(fn: (r) => r._measurement == \"sensor_reading\")\n  |> filter(fn: (r) => r.device =~ /^${device:regex}$/)\n  |> filter(fn: (r) => r.location =~ /^${location:regex}$/)\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false)\n  |> set(key: \"statistic\", value: \"max\")\ntrend = base\n  |> derivative(unit: 1h, nonNegative: false)\n  |> set(key: \"statistic\", value: \"trend_per_hour\")\nunion(tables: [mean, median, minimum, maximum, trend])\n  |> pivot(rowKey: [\"_time\", \"device\", \"location\"], columnKey: [\"_field\", \"statistic\"], valueColumn: \"_value\")\n  |> keep(columns: [\"_time\", \"device\", \"location\", \"temperature_mean\", \"temperature_median\", \"temperature_min\", \"temperature_max\", \"temperature_trend_per_hour\", \"humidity_mean\", \"humidity_median\", \"humidity_min\", \"humidity_max\", \"humidity_trend_per_hour\", \"light_mean\", \"light_median\", \"light_min\", \"light_max\", \"light_trend_per_hour\", \"distance_mean\", \"distance_median\", \"distance_min\", \"distance_max\", \"distance_trend_per_hour\"])",
+        "refId": "A"
+      }],
+      "title": "Daily sensor statistics (last 7 days)",
+      "type": "table"
     }
   ],
   "refresh": "10s",

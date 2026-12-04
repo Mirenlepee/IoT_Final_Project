@@ -21,7 +21,7 @@ from app.logging_setup import configure_logging, install_request_logging
 from app.measure import Measurer, MqttMeasurer, ReadingsMeasurer
 from app.mqtt_link import MqttLink
 from app.readings_store import InfluxReadingsStore, ReadingsStore
-from app.routers import game, health, readings
+from app.routers import game, health, readings, reports
 from storage import GameRepository, connect
 
 log = logging.getLogger("api")
@@ -40,6 +40,7 @@ TAGS = [
     {"name": "readings", "description": "Station telemetry from InfluxDB and the walk conditions"},
     {"name": "game", "description": "Sessions, guesses and leaderboard (docs/api-contract.md). "
                                     "The real value of a question is only in the guess response"},
+    {"name": "reports", "description": "Daily sensor summaries and game analytics by spot"},
 ]
 
 
@@ -108,6 +109,7 @@ def create_app(
     app.include_router(readings.router, prefix="/api")
     app.include_router(readings.conditions_router, prefix="/api")
     app.include_router(game.router, prefix="/api")
+    app.include_router(reports.router, prefix="/api")
     # The web UI (#28) at "/". Mounted last, so /api, /docs and /health win.
     if settings.frontend_dir and Path(settings.frontend_dir, "index.html").exists():
         app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")

@@ -122,6 +122,12 @@ class FakeReadings:
             raise ReadingsUnavailable("down")
         return {k: v for k, v in self._latest.items() if v.ts >= since}
 
+    def history(self, *args):
+        return []
+
+    def daily(self, *args):
+        return []
+
 
 def readings_measurer(**kwargs):
     return ReadingsMeasurer(FakeReadings(**kwargs), "station-01", timedelta(seconds=60), clock=lambda: NOW)
