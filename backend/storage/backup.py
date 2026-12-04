@@ -4,11 +4,10 @@
 
 Uses SQLite's online backup, so it is safe while the API is running.
 
-DEPENDENCY(#40): nothing runs this yet. The systemd/cron issue must add a daily
-job on the Pi, for example in the crontab of the `station` user:
+On the Raspberry Pi, ``deploy/cron/nature-guess`` runs this daily as root:
 
-    15 3 * * *  cd /opt/nature-guess/app/backend && GAME_DB_PATH=/var/lib/nature-guess/game.db \
-                /opt/nature-guess/venv/bin/python -m storage.backup --dest /var/backups/nature-guess
+    17 2 * * *  cd /opt/nature-guess/current/backend && GAME_DB_PATH=/var/lib/nature-guess/game.db \
+                /opt/nature-guess/venv/bin/python -m storage.backup --dest /var/backups/nature-guess --keep 14
 """
 
 from __future__ import annotations

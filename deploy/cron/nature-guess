@@ -1,0 +1,5 @@
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+17 2 * * * root cd /opt/nature-guess/current/backend && GAME_DB_PATH=/var/lib/nature-guess/game.db /opt/nature-guess/venv/bin/python -m storage.backup --dest /var/backups/nature-guess --keep 14 >> /var/log/nature-guess-backup.log 2>&1
+0 4 * * 0 root /usr/bin/journalctl --vacuum-time=14d

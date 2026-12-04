@@ -1,0 +1,19 @@
+[Unit]
+Description=Nature Guess sensor telemetry daemon
+Requires=nature-guess-stack.service
+After=network-online.target nature-guess-stack.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=station
+Group=station
+WorkingDirectory=/opt/nature-guess/current
+EnvironmentFile=-/etc/nature-guess/nature-guess.env
+ExecStart=/opt/nature-guess/venv/bin/python station/daemon/mqtt_daemon.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
