@@ -11,9 +11,8 @@ and feeds the rule engine, which drives the LED and the buzzer. It never
 blocks and never raises because of the hardware.
 
 Pending dependencies (search the code for ``DEPENDENCY(#``; full table in
-docs/actuator-rules.md): the LED and buzzer drivers (#10), deployment of the
-backend package on the Pi (#40), game feedback priority (#35) and external
-data (#37).
+docs/actuator-rules.md): the LED and buzzer drivers (#10), game feedback
+priority (#35) and external data (#37).
 """
 
 from __future__ import annotations
@@ -32,10 +31,11 @@ log = logging.getLogger("station.rules")
 def _import_classify():
     """Import ``classify`` from the backend's ``conditions`` package (#21).
 
-    DEPENDENCY(#40): the backend is not installed as a package in the station's
-    venv yet, so when the import fails we add ``backend/`` of this repository to
-    ``sys.path``. When the deployment issue installs it
-    (``pip install -e backend``), delete this fallback.
+    The backend is not installed as a package in the station's venv: the
+    systemd service (deploy/systemd/nature-guess-station.service, #40) runs from
+    the checkout, and ``deploy/install.sh`` only installs its requirements. So
+    when the import fails we add ``backend/`` of this repository to ``sys.path``.
+    That is how ``classify`` is found on the Pi.
     """
     try:
         from conditions import classify

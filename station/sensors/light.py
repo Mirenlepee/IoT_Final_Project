@@ -62,14 +62,14 @@ def fit_power_law(pairs: Sequence[tuple[float, float]]) -> LightCalibration:
     x_mean = sum(xs) / len(xs)
     y_mean = sum(ys) / len(ys)
     sxx = sum((x - x_mean) ** 2 for x in xs)
-    sxy = sum((x - x_mean) * (y - y_mean) for x, y in zip(xs, ys))
+    sxy = sum((x - x_mean) * (y - y_mean) for x, y in zip(xs, ys, strict=True))
     if sxx == 0:
         raise ValueError("all raw values are identical; cannot fit a curve")
 
     b = sxy / sxx
     log_a = y_mean - b * x_mean
     a = math.exp(log_a)
-    ss_res = sum((y - (log_a + b * x)) ** 2 for x, y in zip(xs, ys))
+    ss_res = sum((y - (log_a + b * x)) ** 2 for x, y in zip(xs, ys, strict=True))
     ss_tot = sum((y - y_mean) ** 2 for y in ys)
     r2 = 1 - ss_res / ss_tot if ss_tot else 1.0
     return LightCalibration(a=a, b=b, r2=r2, n=len(points))

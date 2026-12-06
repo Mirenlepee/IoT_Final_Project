@@ -84,8 +84,8 @@ def backup(conn: sqlite3.Connection, destination: str | os.PathLike) -> Path:
     """Copy the live database to ``destination`` with SQLite's online backup API.
 
     Safe while the API is running (unlike copying the file, which can catch a
-    half-written page). DEPENDENCY(#40): the daily cron job that calls this
-    (``python -m storage.backup``) is added in the systemd/cron issue.
+    half-written page). The daily cron job of ``deploy/cron/nature-guess`` calls
+    this through ``python -m storage.backup``.
     """
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)

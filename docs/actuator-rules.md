@@ -22,9 +22,13 @@ Code: [`station/rules/`](../station/rules/) · Tests:
 | Issue | What is missing | Hook point | What to do when it is done |
 |-------|-----------------|------------|-----------------------------|
 | **#10** LED and buzzer drivers | No drivers in `station/actuators/` yet; it is not known whether the buzzer is active or passive | [`station/rules/outputs.py`](../station/rules/outputs.py) → `GpioActuators` | Make `GpioActuators` call the #10 drivers instead of opening GPIO5/GPIO18 itself. Use `TonalBuzzer` if the buzzer is passive |
-| **#40** Deployment | The backend (where `classify` lives, #21) is not installed in the station's venv | [`station/rules/hook.py`](../station/rules/hook.py) → `_import_classify()` adds `backend/` to `sys.path` | `pip install -e backend` in `/opt/nature-guess/venv` and delete the fallback |
 | **#35** Game feedback | While a round is revealed, the game must have priority over the conditions signal | `hook.py` → `on_reading()` | Add `pause()`/`resume()` to `RuleEngine` and skip updates while paused. On resume, re-apply the active rule's LED |
 | **#37** External data | The air-quality index and the UV forecast are not passed to `classify` | `hook.py` → `on_reading()` | Pass `air_quality=` and `uv_index=` when the station has them |
+
+Deployment (#40) is not on the list any more: the service runs from the checkout
+and does not install the backend as a package, so `_import_classify()` in
+[`hook.py`](../station/rules/hook.py), which adds `backend/` to `sys.path`, is how
+`classify` is found on the Pi. It is a deliberate fallback, not a loose end.
 
 ### In the daemon
 

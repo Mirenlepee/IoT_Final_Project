@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
 
         for cycle in range(args.count):
-            for kind, sensor in selected:
+            for _kind, sensor in selected:
                 reading = sensor.read()
                 if args.json:
                     print(json.dumps(reading.as_dict()))
