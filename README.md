@@ -5,105 +5,208 @@
 
 [![CI](https://github.com/Mirenlepee/IoT_Final_Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mirenlepee/IoT_Final_Project/actions/workflows/ci.yml)
 
-## Project
+Nature Guess is a portable **Raspberry Pi 5 station** that turns environmental
+measurements into a guessing game. Instead of just showing the temperature, the
+light or the distance to a tree, it asks the player to **guess them first** —
+*How bright is it here? What is the temperature? How far away is that tree?* —
+then reveals the real readings and scores the guess. The goal is to train real
+nature intuition and to invite repeated visits to different green spots of
+Bilbao.
 
-Geo-Adventure "Nature Guess" is a portable Raspberry Pi 5 station that turns
-environmental measurements into a guessing game. It uses a Grove Base Hat,
-light, temperature, humidity, and ultrasonic distance sensors, together with
-an interface for players to enter their estimates.
+The station measures with Grove sensors, publishes everything over MQTT, stores
+the readings in InfluxDB (with a Grafana dashboard), and serves a mobile web
+game from the Pi itself: players only need a phone and a browser.
 
-The station is placed outdoors (park, forest). Instead of just showing the
-values, it asks the player to guess them first — *How bright is it here? What is
-the temperature? How far away is that tree?* — then reveals the real readings and
-scores the guess. The goal is to train real nature intuition and invite repeated
-visits to different outdoor spots.
+| Start | Question | Reveal | Results | Leaderboard | Map |
+|:-----:|:--------:|:------:|:-------:|:-----------:|:---:|
+| <img src="docs/images/ui-start.png" width="150" alt="Start screen: nickname and level"> | <img src="docs/images/ui-question.png" width="150" alt="Question screen with a numeric input"> | <img src="docs/images/ui-reveal.png" width="150" alt="Reveal screen: your guess against the station's measurement"> | <img src="docs/images/ui-results.png" width="150" alt="Results of a game, round by round"> | <img src="docs/images/ui-leaderboard.png" width="150" alt="Leaderboard"> | <img src="docs/images/ui-map.png" width="150" alt="Map of play spots with the walk conditions of each"> |
 
-The complete system includes:
+*The screenshots use the UI's built-in mock data (the yellow strip says so).*
 
-- Sensor reading and validation.
-- Questions, rounds, scoring, bonuses, and streaks.
-- A web interface or interaction through a display and buttons.
-- Local result and leaderboard storage.
-- Data visualization and monitoring.
+## Contents
 
-Portable power and outdoor operation were part of the idea, but they are **not in
-the MVP**: the team has no battery (see the
-[backlog](docs/product-backlog.md#cut-on-3-december)).
+[What it does](#what-it-does) · [How it works](#how-it-works) ·
+[Hardware](#hardware-sensors-and-actuators) · [Quickstart](#quickstart) ·
+[Configuration](#configuration) · [Demo on the Pi](#demo-on-the-raspberry-pi) ·
+[Code structure](#code-structure) · [API](#rest-api) ·
+[Third-party tools](#third-party-tools-and-data) · [Checks](#checks) ·
+[Team](#team-and-project-management)
 
-## Team
+## What it does
 
-| Name                   | GitHub                                         |
-|------------------------|------------------------------------------------|
-| Miren Lepee            | [Mirenlepee](https://github.com/Mirenlepee)     |
-| Lucas Echeverria       | [lucasEcheverria](https://github.com/lucasEcheverria) |
-| Sara Regalado Aramendi | [sararegalado](https://github.com/sararegalado)  |
-| Luca                   | [luca-mix](https://github.com/luca-mix) |
+**For the player** (on a phone, no app to install):
 
-## Repository structure
+- Play a **session** of 3 to 5 questions (light, temperature, humidity, distance)
+  at one of three difficulty levels. The real value is measured **when the guess
+  is sent**, so it cannot be looked up beforehand.
+- Score up to 100 points per guess, with **streak multipliers** and a **Nature
+  Whisperer** bonus for near-perfect guesses ([rules](docs/game-design.md)).
+- A **leaderboard** (all parks or this one, all time or today) and **My games**
+  with the player's records. No accounts: a nickname is enough.
+- A **walk verdict** — good, fair or poor for a walk — from the station's readings
+  ([thresholds](docs/conditions.md)).
+- A **map of the play spots** (Leaflet + OpenStreetMap) with the conditions and
+  best score of each. It still works, as a list, without internet.
+- Made for sunlight and one hand: light theme only, 60 px touch targets, numeric
+  keypad, nothing shown by colour alone (Lighthouse accessibility 100,
+  [details](frontend/README.md#accessibility)).
 
-| Folder                 | Contents                                                          |
-|------------------------|-------------------------------------------------------------------|
-| [`station/`](station/) | Raspberry Pi code: sensors, actuators, sensor daemon              |
-| [`backend/`](backend/) | REST API, game logic and SQLite data-access layer                 |
-| [`frontend/`](frontend/) | Mobile-first web UI                                             |
-| [`deploy/`](deploy/)   | Docker Compose (InfluxDB + Grafana), systemd units, cron jobs     |
-| [`docs/`](docs/)       | Project documentation                                             |
+**For the station keeper:**
 
-## Project management
+- A **Grafana dashboard** with the live readings and the Raspberry Pi's own
+  health (CPU temperature, load, memory, disk).
+- **LED and buzzer** react to the walk conditions ([rules](docs/actuator-rules.md)).
+- A **daily report** per spot with averages, medians and trends
+  (`GET /api/reports/daily`).
+- Everything **starts at boot** with systemd, and the database is backed up daily
+  with cron ([`deploy/`](deploy/)). The boot sequence itself still has to be
+  verified on the Pi.
+- A **simulated mode** for every sensor, so the whole system runs on a laptop.
 
-The project follows SCRUM and is managed on GitHub: the
-[issues](https://github.com/Mirenlepee/IoT_Final_Project/issues) are the
-backlog, each sprint is a
-[milestone](https://github.com/Mirenlepee/IoT_Final_Project/milestones), and the
-[project board](https://github.com/users/Mirenlepee/projects/2) tracks the
-status of every item. See [CONTRIBUTING.md](CONTRIBUTING.md) for branch, commit
-and pull request conventions.
+**Not in v1.0** (cut or still open, see the [backlog](docs/product-backlog.md#cut-on-3-december)):
+battery power and the outdoor field test, Telegram/ntfy notifications, edge-AI
+anomaly detection, the LCD display, and — still open when this was written —
+game feedback on the station's LED and buzzer (#35) and the third-party weather
+and air-quality data in the product (#37).
 
-| Sprint   | Dates            | Goal                                                         |
-|----------|------------------|--------------------------------------------------------------|
-| Sprint 1 | 3 Nov → 17 Nov   | Foundation and hardware: repository, board, backlog, architecture, sensors and actuators tested |
-| Sprint 2 | 17 Nov → 3 Dec  | End-to-end functionality: at least one complete flow from sensor to storage and visualisation |
-| Sprint 3 | 3 Dec → 11 Dec  | Stabilisation and delivery of the MVP (release `v1.0`)        |
+## How it works
 
-## Checks
-
-Every pull request, and every push to `main`, runs three checks on GitHub
-Actions ([`ci.yml`](.github/workflows/ci.yml)): lint with
-[ruff](https://docs.astral.sh/ruff/) (settings in [`ruff.toml`](ruff.toml)), the
-backend tests and the station tests. None of them needs hardware.
-
-To run the same checks on your computer before you push (Python 3.11 or newer),
-from the repository root:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements-ci.txt
-
-ruff check .                     # Lint (ruff)
-python -m pytest backend         # Backend tests
-python -m pytest station/tests   # Station tests
+```mermaid
+flowchart TB
+    PHONE["Player's phone<br/>web UI, port 8000"]
+    KEEPER["Station keeper<br/>Grafana, port 3000"]
+    subgraph PI["Raspberry Pi 5"]
+        API["REST API + game logic<br/>FastAPI, serves the web UI"]
+        SQLITE[("SQLite<br/>players, spots, scores")]
+        BROKER{{"Mosquitto<br/>MQTT broker"}}
+        DAEMON["Station daemon<br/>Python"]
+        HW["Grove sensors,<br/>LED and buzzer"]
+        TELEGRAF["Telegraf"]
+        INFLUX[("InfluxDB")]
+        GRAFANA["Grafana"]
+    end
+    PHONE --> API
+    API <--> SQLITE
+    API <-->|"measure"| BROKER
+    API -->|"readings"| INFLUX
+    BROKER <-->|"telemetry every 10 s,<br/>measure"| DAEMON
+    DAEMON <--> HW
+    BROKER --> TELEGRAF --> INFLUX --> GRAFANA
+    KEEPER --> GRAFANA
 ```
 
-The CI installs exactly [`requirements-ci.txt`](requirements-ci.txt), so a
-check that passes here passes there. A red check on your pull request means
-that one of these commands fails: run it, fix it and push again.
+1. **The daemon is the only process that touches the hardware.** Every 10 s it
+   reads each sensor five times, validates the median and publishes a JSON
+   reading to MQTT ([format](docs/architecture.md#sensor-reading-json)).
+2. **Telegraf** copies each reading into **InfluxDB**; **Grafana** draws it.
+3. When a player sends a guess, the **API asks the daemon for a fresh
+   measurement** over MQTT, scores the guess with the pure
+   [`backend/game`](backend/game/) module and stores the round in **SQLite**.
+4. The **web UI** is plain HTML, CSS and JavaScript (no build step, no CDN)
+   served by the API itself, so the Pi needs no internet to be played.
 
-## How to run
+Full design, flows, MQTT topics and the decision records:
+[`docs/architecture.md`](docs/architecture.md).
 
-> Work in progress: each part is documented here as it lands. The full
-> functional description (sensors, actuators, connections, code structure) will
-> be completed in the README/wiki task of Sprint 3.
+## Hardware: sensors and actuators
 
-| Part                                  | Status    | Instructions                         |
-|---------------------------------------|-----------|--------------------------------------|
-| Data visualization (InfluxDB + Grafana) | Available | [Data visualization](#data-visualization) |
-| Station (Raspberry Pi)                | Available | [Raspberry Pi setup](docs/raspberry-pi-setup.md) |
-| Backend (REST API)                    | Available | [Backend](backend/README.md)         |
-| Frontend (web UI)                     | Available | [Web UI](frontend/README.md)         |
+A Raspberry Pi 5 with a **Grove Base Hat** (3.3 V). Full inventory, pin and I2C
+maps, electrical rules and the assembly checklist:
+[`docs/hardware.md`](docs/hardware.md) — the single source of truth.
 
-Configuration values (passwords, tokens) live in a local `.env` file that is
-never committed. Copy [`.env.example`](.env.example) to `.env` and adjust it.
+| Module | Kind | Port | GPIO (BCM) | What it gives the game |
+|--------|------|------|------------|------------------------|
+| Grove Light Sensor v1.2 | sensor, analogue | `A0` | ADC channel 0 | Light (lux), calibrated with [`calibrate_light.py`](station/README.md#light-calibration) |
+| Grove Temperature & Humidity v1.2 | sensor, digital | `D22` | 22 | Temperature (°C) and humidity (% RH) |
+| Grove Ultrasonic Ranger | sensor, digital | `D16` | 16 | Distance (cm) |
+| Grove Red LED Button | actuator | `D5` | 5 (LED), 6 (button) | LED shows the walk conditions |
+| Grove Buzzer | actuator | `D18` | 18 | Sound for the walk conditions |
+
+Power the Pi off before plugging or unplugging a module. The Pi 5 does not
+support `RPi.GPIO`, so the station uses `gpiozero` with the `lgpio` backend and
+`smbus2` ([why](docs/raspberry-pi-setup.md#7-why-the-pi-5-needs-different-libraries)).
+
+## Quickstart
+
+### A. Look at the web UI (no setup)
+
+The UI ships with an in-browser mock of the API, so it can be tried with only
+Python. From the repository root:
+
+```bash
+python -m http.server 8080 --directory frontend
+```
+
+Open <http://localhost:8080/?mock>. [More options](frontend/README.md#try-it-without-the-api).
+
+### B. The whole system on a laptop, with simulated sensors
+
+Needs Python 3.11+, Docker (Desktop on Windows/macOS, or Engine with Compose)
+and Git.
+
+```bash
+git clone https://github.com/Mirenlepee/IoT_Final_Project.git
+cd IoT_Final_Project
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r backend/requirements.txt                 # the API, and paho-mqtt for the daemon
+cp .env.example .env                                    # then replace the change-me values
+
+# 1. Mosquitto, Telegraf, InfluxDB and Grafana
+docker compose --env-file .env -f deploy/docker-compose.yml up -d
+
+# 2. The station daemon with simulated sensors (own terminal)
+python -m station.daemon.mqtt_daemon --mode simulated
+
+# 3. The API and the web UI (another terminal, from backend/)
+cd backend
+export GAME_DB_PATH=data/game.db                        # Windows: set GAME_DB_PATH=data\game.db
+python -m storage.init_db                               # creates the database and the 5 spots
+uvicorn app.main:app --no-access-log
+```
+
+| What | Address |
+|------|---------|
+| Game | <http://127.0.0.1:8000/> |
+| API documentation (Swagger) | <http://127.0.0.1:8000/docs> |
+| Grafana | <http://localhost:3000> — *Nature Guess - Live Station Readings* |
+| InfluxDB | <http://localhost:8086> |
+
+Without the daemon the game still runs, but every round says "No reading this
+time". Details of each part: [backend](backend/README.md),
+[station](station/README.md), [frontend](frontend/README.md),
+[deploy](deploy/README.md).
+
+### C. On the Raspberry Pi
+
+Flash, wire, install and start the real station: follow
+[`docs/raspberry-pi-setup.md`](docs/raspberry-pi-setup.md) once, then
+[Demo on the Raspberry Pi](#demo-on-the-raspberry-pi) below.
+
+## Configuration
+
+Settings are read from a local `.env` file that is **never committed**. Copy
+[`.env.example`](.env.example) to `.env`; every variable is documented there.
+The main ones:
+
+| Variable | Default | What it does |
+|----------|---------|--------------|
+| `INFLUXDB_USERNAME`, `INFLUXDB_PASSWORD`, `INFLUXDB_TOKEN` | `change-me…` | InfluxDB admin and API token. Shared by Compose, the API and the scripts |
+| `GRAFANA_USERNAME`, `GRAFANA_PASSWORD` | `change-me` | Grafana login |
+| `STATION_SENSOR_MODE` | `auto` | `auto` (hardware on the Pi, simulated elsewhere), `hardware` or `simulated` |
+| `STATION_ID`, `STATION_SPOT_ID` | `station-01`, `dona-casilda` | Who measures and where (a spot of the database) |
+| `STATION_SAMPLE_INTERVAL_S`, `STATION_SAMPLE_COUNT` | `10`, `5` | Seconds between readings, and samples per reading (median) |
+| `STATION_LIGHT_ADC_CHANNEL`, `STATION_DHT_GPIO`, `STATION_ULTRASONIC_GPIO` | `0`, `22`, `16` | Where the sensors are plugged ([hardware](docs/hardware.md)) |
+| `STATION_RULES` | `1` | `0` turns the LED and buzzer rules off |
+| `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD` | `127.0.0.1`, `1883` | The local broker |
+| `GAME_DB_PATH` | `/var/lib/nature-guess/game.db` | SQLite file of players, spots and scores |
+| `SPOT_ID` | `dona-casilda` | Spot where the station is installed now |
+| `API_HOST`, `API_PORT`, `LOG_LEVEL` | `127.0.0.1`, `8000`, `INFO` | API (`0.0.0.0` on the Pi, so phones can reach it) |
+| `INFLUXDB_URL` | `http://localhost:8086` | Where the API reads the readings |
+
+> The development defaults (`admin`, `adminadmin`, `nature-guess-dev-token`) are
+> public. Replace them in `.env` on any machine other people can reach.
+> [`deploy/install.sh`](deploy/install.sh) refuses to start the Pi's services
+> while the `change-me` placeholders are still there.
 
 ## Demo on the Raspberry Pi
 
@@ -136,10 +239,9 @@ cd IoT_Final_Project
 docker compose -f deploy/docker-compose.yml pull
 ```
 
-The repository is private, so `git clone` asks for a GitHub token or SSH key.
-Without one, send the code from a laptop that has an up-to-date clone (only the
-committed files travel, never `.env` or keys), then continue with
-`provision_pi.sh`:
+Without internet or GitHub access on the Pi, send the code from a laptop that
+has an up-to-date clone (only the committed files travel, never `.env` or keys),
+then continue with `provision_pi.sh`:
 
 ```bash
 git archive main | ssh station@pi.local 'mkdir -p IoT_Final_Project && tar -x -C IoT_Final_Project'
@@ -149,14 +251,6 @@ git archive main | ssh station@pi.local 'mkdir -p IoT_Final_Project && tar -x -C
 
 Power the Pi off before plugging anything ([wiring](docs/hardware.md)). Run the
 check with the station stopped, or the pins are busy:
-
-| Module | Port |
-|--------|------|
-| Light sensor | `A0` |
-| Temperature and humidity | `D22` |
-| Ultrasonic ranger | `D16` |
-| Red LED button | `D5` |
-| Buzzer | `D18` |
 
 ```bash
 /opt/nature-guess/venv/bin/python station/scripts/check_env.py --strict
@@ -168,10 +262,10 @@ values are only approximate.
 
 ### 3. Start (15 minutes before, so that Grafana has a curve to show)
 
-Three SSH terminals. Docker Compose does not read the repository's `.env` by
-itself, but the API does: if the Pi has one, add `--env-file .env` to every
-`docker compose` command, run from the repository root, or the two will disagree
-on the InfluxDB token.
+**By hand**, in three SSH terminals. Docker Compose does not read the
+repository's `.env` by itself, but the API does: if the Pi has one, add
+`--env-file .env` to every `docker compose` command, run from the repository
+root, or the two will disagree on the InfluxDB token.
 
 ```bash
 # Terminal 1: Mosquitto, Telegraf, InfluxDB, Grafana
@@ -189,6 +283,11 @@ export GAME_DB_PATH=data/demo.db              # delete the file to empty the lea
 /opt/nature-guess/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log
 ```
 
+**Or at boot**, as systemd services (stack, station and API) plus a daily
+backup: copy `.env.example` to `/etc/nature-guess/nature-guess.env`, replace the
+`change-me` values and run `sudo deploy/install.sh`
+([details](deploy/README.md#automatic-boot-on-raspberry-pi)).
+
 Check, in a fourth terminal:
 
 ```bash
@@ -203,7 +302,7 @@ Each message must say `"simulated": false` and have `ok` for the four values.
 | What | Address |
 |------|---------|
 | Game | `http://pi.local:8000/` |
-| Grafana (`admin` / `admin` by default) | `http://pi.local:3000/d/nature-guess?from=now-15m&to=now&refresh=10s` |
+| Grafana | `http://pi.local:3000/d/nature-guess?from=now-15m&to=now&refresh=10s` |
 | API documentation | `http://pi.local:8000/docs` |
 
 If `pi.local` does not resolve (common on phones), run `hostname -I` on the Pi
@@ -243,73 +342,111 @@ most once every 10 minutes, so **restart the station after rehearsing**.
 | `permission denied` from Docker | Log out and in after `usermod` |
 | Grafana is empty | Check the Pi's clock with `date`, or widen the time range |
 | A container keeps restarting | `docker compose -f deploy/docker-compose.yml logs <name>` |
+| The map has no background | The phone has no internet (normal on the Pi's own hotspot); the markers and the list still work |
 
-## Data visualization
+More in the [Raspberry Pi setup guide](docs/raspberry-pi-setup.md#8-troubleshooting).
 
-This part of the project validates environmental data visualization with
-InfluxDB and Grafana. It currently uses simulated data to validate the flow:
+## Code structure
 
-**simulated data -> InfluxDB -> Grafana**
+| Folder | Contents |
+|--------|----------|
+| [`station/`](station/) | Raspberry Pi code. `sensors/` (drivers and simulated mode behind one interface), `daemon/` (MQTT telemetry, health and on-demand measurement), `rules/` (walk conditions → LED and buzzer), `scripts/` (provisioning, environment check, light calibration, demos) |
+| [`backend/`](backend/) | `app/` (FastAPI: routers for readings, game, spots and reports; MQTT link; InfluxDB store), `game/` (scoring, streaks, difficulty; pure Python), `conditions/` (the good/fair/poor verdict; pure Python), `storage/` (SQLite schema, migrations and the only place with SQL), `scripts/` |
+| [`frontend/`](frontend/) | Mobile-first web UI: one module per screen under `js/views/`, `js/api.js` (the only place that knows HTTP), an in-browser mock of the API, vendored Leaflet |
+| [`deploy/`](deploy/) | Docker Compose (Mosquitto, Telegraf, InfluxDB, Grafana), Grafana dashboard, systemd units, cron job, installer |
+| [`docs/`](docs/) | Architecture, hardware, game design, conditions, API contract, setup guides, backlog |
 
-The data can later come from sensors connected to the Raspberry Pi. This
-configuration is only one component of the complete project, not a standalone
-application.
+The rule that shapes the code: **hardware code stays behind small functions**
+(`station/sensors/`) so a simulated mode can replace it, and **rules live in
+pure modules** (`game/`, `conditions/`) with no I/O, so the tests need no
+hardware, network or database.
 
-### Requirements
+## REST API
 
-- Docker Desktop on Windows/macOS, or Docker Engine and Compose on Linux.
+The API documents itself: with it running, open `/docs` (Swagger UI) or
+`/redoc`, and `/openapi.json` has the machine-readable description. The hand
+written contract between the API and the UI is
+[`docs/api-contract.md`](docs/api-contract.md).
 
-### Start visualization
+| Endpoint | Returns |
+|----------|---------|
+| `GET /health` | Status of the API, SQLite, InfluxDB, MQTT and the station |
+| `GET /api/readings/latest`, `GET /api/readings` | Latest value of each sensor, and the history |
+| `GET /api/conditions` | Walk verdict (good / fair / poor) with the reasons |
+| `POST /api/sessions`, `GET /api/sessions/{id}` | Start a game, or resume it after a reload |
+| `POST /api/sessions/{id}/guesses` | Send a guess; the station measures now, and the answer has the score |
+| `GET /api/leaderboard` | Top 10 and the player's own place |
+| `GET /api/players/{nickname}/history` | A player's games and records |
+| `GET /api/spots` | Play spots with their conditions and best score (the map) |
+| `GET /api/reports/daily` | Per-spot daily statistics |
 
-From the repository root:
+## Third-party tools and data
+
+| Tool | Used for | Licence |
+|------|----------|---------|
+| [Eclipse Mosquitto](https://mosquitto.org/) 2 | MQTT broker | EPL/EDL |
+| [Telegraf](https://www.influxdata.com/time-series-platform/telegraf/) 1.32, [InfluxDB](https://www.influxdata.com/) 2.7 | MQTT → time-series storage | MIT |
+| [Grafana](https://grafana.com/) 11.2 | Dashboards | AGPL-3.0 |
+| [Docker Compose](https://docs.docker.com/compose/) | Runs the four services above | Apache-2.0 |
+| [FastAPI](https://fastapi.tiangolo.com/), [Uvicorn](https://www.uvicorn.org/), [Pydantic](https://docs.pydantic.dev/) | REST API and its OpenAPI document | MIT / BSD-3 |
+| SQLite | Players, spots and scores | Public domain |
+| [paho-mqtt](https://eclipse.dev/paho/), [influxdb-client](https://github.com/influxdata/influxdb-client-python) | MQTT and InfluxDB from Python | EPL/EDL, MIT |
+| [gpiozero](https://gpiozero.readthedocs.io/), [lgpio](https://abyz.me.uk/lg/), [smbus2](https://github.com/kplindegaard/smbus2), [Adafruit Blinka and DHT](https://github.com/adafruit/Adafruit_Blinka) | Sensors and actuators on the Pi 5 | MIT / BSD / Unlicense |
+| [Leaflet](https://leafletjs.com/) 1.9.4 (vendored in [`frontend/vendor/leaflet/`](frontend/vendor/leaflet/)) | The map | BSD-2-Clause |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | Map background, and the list of parks the spots come from | ODbL — © OpenStreetMap contributors |
+| [ruff](https://docs.astral.sh/ruff/), [pytest](https://pytest.org/), GitHub Actions | Lint, tests and CI | MIT |
+
+External data sources the project chose and documented, with how to call them,
+are in [`docs/external-data.md`](docs/external-data.md): Open Data Euskadi (air
+quality), Open-Meteo (forecast) and OpenStreetMap. Only OpenStreetMap is used in
+the product so far, for the spots and the map background.
+
+## Checks
+
+Every pull request, and every push to `main`, runs three checks on GitHub
+Actions ([`ci.yml`](.github/workflows/ci.yml)): lint with
+[ruff](https://docs.astral.sh/ruff/) (settings in [`ruff.toml`](ruff.toml)), the
+backend tests and the station tests. None of them needs hardware.
+
+To run the same checks on your computer before you push (Python 3.11 or newer),
+from the repository root:
 
 ```bash
-docker compose -f deploy/docker-compose.yml up -d
-docker compose -f deploy/docker-compose.yml ps
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements-ci.txt
+
+ruff check .                     # Lint (ruff)
+python -m pytest backend         # Backend tests
+python -m pytest station/tests   # Station tests
 ```
 
-To use your own values from `.env`, pass it explicitly (Compose only loads a
-`.env` that sits next to the compose file):
+The CI installs exactly [`requirements-ci.txt`](requirements-ci.txt), so a
+check that passes here passes there. A red check on your pull request means
+that one of these commands fails: run it, fix it and push again.
 
-```bash
-docker compose --env-file .env -f deploy/docker-compose.yml up -d
-```
+## Team and project management
 
-Open:
+| Name                   | GitHub                                         | Main areas |
+|------------------------|------------------------------------------------|------------|
+| Miren Lepee            | [Mirenlepee](https://github.com/Mirenlepee)     | MQTT broker, sensor daemon, InfluxDB ingestion, Grafana dashboards, Pi health, analytics, boot services |
+| Lucas Echeverria       | [lucasEcheverria](https://github.com/lucasEcheverria) | Architecture, game design and logic, SQLite layer, REST API, walk conditions, actuator rules, external data |
+| Sara Regalado Aramendi | [sararegalado](https://github.com/sararegalado)  | Repository and board, backlog, CI, web UI (game, leaderboard, map, accessibility), documentation, QA and release |
+| Luca                   | [luca-mix](https://github.com/luca-mix) | Raspberry Pi set-up, hardware inventory and wiring, sensor drivers and calibration, LED and buzzer tests |
 
-- Grafana: <http://localhost:3000>
-- InfluxDB: <http://localhost:8086>
+The areas follow the issue assignees; the wiki has the
+[full list of contributions](https://github.com/Mirenlepee/IoT_Final_Project/wiki/Team-and-contributions).
 
-Local credentials:
+The project follows SCRUM and is managed on GitHub: the
+[issues](https://github.com/Mirenlepee/IoT_Final_Project/issues) are the
+backlog, each sprint is a
+[milestone](https://github.com/Mirenlepee/IoT_Final_Project/milestones), and the
+[project board](https://github.com/users/Mirenlepee/projects/2) tracks the
+status of every item. See [CONTRIBUTING.md](CONTRIBUTING.md) for branch, commit
+and pull request conventions.
 
-```text
-Grafana: admin / admin
-InfluxDB: admin / adminadmin
-```
-
-In Grafana, select **Dashboards > Nature Guess > Nature Guess - Sensor Data**.
-
-### Stop or restart
-
-```bash
-docker compose -f deploy/docker-compose.yml down
-docker compose -f deploy/docker-compose.yml up -d
-```
-
-To also delete the local data and start from scratch:
-
-```bash
-docker compose -f deploy/docker-compose.yml down -v
-docker compose -f deploy/docker-compose.yml up -d
-```
-
-### Main files
-
-- [`deploy/docker-compose.yml`](deploy/docker-compose.yml): InfluxDB, Grafana, and sample
-  data import services.
-- [`deploy/influxdb/sample-data.lp`](deploy/influxdb/sample-data.lp): simulated data.
-- [`deploy/grafana/dashboards/nature-guess.json`](deploy/grafana/dashboards/nature-guess.json):
-  dashboard definition.
-
-The real sensors should later send measurements using the `sensor_reading`
-measurement and the `temperature`, `humidity`, `light`, and `distance` fields.
+| Sprint   | Dates            | Goal                                                         |
+|----------|------------------|--------------------------------------------------------------|
+| Sprint 1 | 3 Nov → 17 Nov   | Foundation and hardware: repository, board, backlog, architecture, sensors and actuators tested |
+| Sprint 2 | 17 Nov → 3 Dec  | End-to-end functionality: at least one complete flow from sensor to storage and visualisation |
+| Sprint 3 | 3 Dec → 11 Dec  | Stabilisation and delivery of the MVP (release `v1.0`)        |
