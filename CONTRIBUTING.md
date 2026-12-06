@@ -78,6 +78,25 @@ The repository will be public. **Never commit passwords, tokens or API keys.**
 - Document every variable in `.env.example` with a placeholder value.
 - If a secret is committed by mistake, tell the team immediately: it must be
   revoked, not just deleted from the latest commit.
+- The development defaults that appear in `deploy/docker-compose.yml` and in
+  `backend/app/config.py` (`admin`, `adminadmin`, `nature-guess-dev-token`) are
+  public. Replace them in `.env` on every machine that other people can reach, the
+  Raspberry Pi included. `deploy/install.sh` refuses to start the services while the
+  `change-me` placeholders are still in place.
+
+### Scanning for secrets
+
+Before a release, scan the whole history and the working tree with
+[gitleaks](https://github.com/gitleaks/gitleaks) (`brew install gitleaks`):
+
+```bash
+gitleaks git . --redact     # every commit of every branch
+gitleaks dir . --redact     # the files on disk, `.env` included
+```
+
+Last audit (6 December 2026, issue #46): gitleaks 8.30.1 scanned 71 commits and
+the working tree and found no leaks. No `.env`, `.pem` or `.db` file has ever been
+committed.
 
 ## Code style
 
