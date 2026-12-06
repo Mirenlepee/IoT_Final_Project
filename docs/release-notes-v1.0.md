@@ -22,7 +22,9 @@ first, then reveals the real measurement and scores the guess.
 **The station**
 - Grove sensors (light, temperature and humidity, ultrasonic distance) with a
   simulated mode for every one of them. Median of several samples, per-sensor status.
-- Red LED and buzzer react to the walk conditions.
+- Red LED and buzzer react to the walk conditions, and show how each round of the game went
+  (fast blink and three beeps for a Nature Whisperer, steady and one beep for a hit, slow blink
+  for a miss).
 - Telemetry over MQTT every 10 s, stored in InfluxDB through Telegraf.
 
 **For the station keeper**
@@ -53,9 +55,6 @@ Not in this version:
   station needs a cable. It has been run indoors only.
 - **Notifications** (Telegram or ntfy) and **edge-AI anomaly detection.**
 - **The LCD display.**
-- **Game feedback on the station** (#35): the API publishes the result of each guess,
-  but the station does not light the LED or beep for it yet. The LED and buzzer only
-  follow the walk conditions.
 - **Third-party weather and air-quality data in the product** (#37). The sources are
   chosen and documented in [`docs/external-data.md`](external-data.md), and the verdict
   can use them, but today it is computed from the station's sensors only.

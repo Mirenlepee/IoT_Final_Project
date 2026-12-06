@@ -15,11 +15,16 @@ Two protections keep the station calm near a threshold:
 
 ``update()`` never sleeps and never raises because of the hardware: an actuator
 error is logged and the daemon loop goes on.
+
+The game feedback (#35) arrives from another thread (the MQTT callback) and has
+priority over the conditions: ``override()`` shows it and makes ``update()`` skip
+until ``release()`` puts the LED back as the active rule says.
 """
 
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -119,10 +124,44 @@ class RuleEngine:
         self._candidate_count = 0
         self._last_played: dict[str, float] = {}
         self.history: list[Trigger] = []
+        # The daemon loop calls update() and the MQTT thread calls override()/release().
+        self._lock = threading.RLock()
+        self._overridden = False
 
     def update(self, level: str, reasons: Iterable[str] = ()) -> Trigger | None:
-        """Feed one verdict. Returns the trigger if the active rule changed."""
-        reasons = tuple(reasons)
+        """Feed one verdict. Returns the trigger if the active rule changed.
+
+        While the game feedback is shown (``override``) the verdict is ignored.
+        """
+        with self._lock:
+            if self._overridden:
+                return None
+            return self._update(level, tuple(reasons))
+
+    def override(self, led: str, sound: str | None = None) -> None:
+        """Show ``led`` and play ``sound`` instead of the conditions, until ``release()``."""
+        if led not in LED_MODES:
+            raise ValueError(f"unknown LED mode: {led!r}")
+        if sound is not None and sound not in SOUNDS:
+            raise ValueError(f"unknown sound: {sound!r}")
+        with self._lock:
+            self._overridden = True
+            self._safely(self.actuators.set_led, led)
+            if sound is not None:
+                self._safely(self.actuators.play, sound)
+
+    def release(self) -> None:
+        """End an ``override``: the LED shows again what the active rule says."""
+        with self._lock:
+            if not self._overridden:
+                return
+            self._overridden = False
+            # Verdicts counted before the override are stale: start the confirmation again.
+            self._candidate, self._candidate_count = None, 0
+            if self.active is not None:
+                self._safely(self.actuators.set_led, self.active.led)
+
+    def _update(self, level: str, reasons: tuple[str, ...]) -> Trigger | None:
         match = next((r for r in self.rules if r.matches(level, reasons)), None)
         if match is None:
             log.debug("no rule matches level=%s reasons=%s", level, reasons)

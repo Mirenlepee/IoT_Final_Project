@@ -20,7 +20,7 @@ has the Pi: change them as the team prefers, but keep every member in the script
 | 0:00–1:30 | Sara | README and the project board | Nature Guess: a station in a park, and a game where you guess what it measures before you see it. SCRUM in three sprints, four members. What we cut on 3 December and why (no battery) |
 | 1:30–4:30 | Luca | The Pi and the sensors; terminal with `check_env.py`; **cover the light sensor** | The five modules and the ports ([hardware](hardware.md)). A median of five samples per sensor. A hand over the light sensor: after two readings the LED turns on and the buzzer beeps twice |
 | 4:30–7:30 | Miren | `mosquitto_sub` on the telemetry topic, then Grafana | The daemon publishes a JSON reading every 10 s (`"simulated": false`). Telegraf writes it to InfluxDB, Grafana draws it, and the Pi's own health travels the same way. At boot everything starts by itself (systemd) |
-| 7:30–11:30 | Lucas | The game on the phone, a whole session; then `/docs` | The real value is measured **when the guess is sent**: the API asks the station over MQTT. Scoring, streaks and the Nature Whisperer bonus. The walk verdict. OpenAPI documentation, and the SQLite behind it |
+| 7:30–11:30 | Lucas | The game on the phone, a whole session, **with the station in view**; then `/docs` | The real value is measured **when the guess is sent**: the API asks the station over MQTT. Scoring, streaks and the Nature Whisperer bonus. After each guess the station shows the result on its LED and buzzer. The walk verdict. OpenAPI documentation, and the SQLite behind it |
 | 11:30–13:30 | Sara | Leaderboard and the map; the repository; Actions | Plain HTML and JavaScript served from the Pi, no internet needed (ADR-4). Accessibility, the map that degrades to a list, the mock checked against the real game logic. CI on every pull request |
 | 13:30–14:30 | Everyone | — | **Questions swap:** each member answers one question about a part they did not build (section 4) |
 
@@ -83,6 +83,7 @@ where it lives. Add the questions the rehearsal reveals.
 | What happens if a sensor fails? | Its status is not `ok` and its value is `null`; the reading still goes out. If the player's question needs it, the round is void | [architecture](architecture.md#sensor-reading-json) |
 | Why only 3.3 V? | The Base Hat drives the Grove ports at 3.3 V. That is why the servo (5 V) and the relay (mains) are not used | [hardware](hardware.md) |
 | What failed on the real Pi, and how did you find it? | The code of three closed issues passed its tests but failed on the board: the ultrasonic pin did not open, the Base Hat at `0x08` was not detected, and `lgpio` did not install on that OS. We found it by running on the hardware | [Sprint Review 2](sprint-review-2.md) |
+| How does the station react to a round of the game? | The API publishes the result on `cmd/feedback` after each guess. The daemon shows a pattern for 3 s (fast blink and three beeps for a Whisperer, steady and one beep for a hit, slow blink for a miss), ignores the conditions meanwhile, and then the LED goes back to them. `STATION_FEEDBACK=0` turns it off | [actuator rules](actuator-rules.md#game-feedback-35) |
 | How does the LED not flicker? | Hysteresis: it switches to a worse state after 2 equal readings and back to a better one after 6. The buzzer plays at most once every 10 minutes | [actuator rules](actuator-rules.md) |
 
 ### Data pipeline
@@ -121,7 +122,7 @@ where it lives. Add the questions the rehearsal reveals.
 | What does the CI do? | Lint with ruff, the backend tests and the station tests on every pull request | [`ci.yml`](../.github/workflows/ci.yml) |
 | How do you keep secrets out of the repository? | `.env` is ignored, `.env.example` has placeholders, and the whole history was scanned with gitleaks (clean). The development defaults are public and must be changed | [CONTRIBUTING](../CONTRIBUTING.md) |
 | What did you cut, and why? | Battery and the outdoor test (no battery), notifications and edge AI (*Could*). It was decided with the backlog priorities on 3 December | [backlog](product-backlog.md#cut-on-3-december) |
-| What is still missing? | The game does not drive the LED and buzzer yet (#35), and the third-party weather data is not in the product (#37). See the [release notes](release-notes-v1.0.md) | |
+| What is still missing? | The third-party weather and air-quality data is not in the product (#37), and the LCD was not built. See the [release notes](release-notes-v1.0.md) | |
 | What would you do differently? | Test on the real hardware from sprint 1, and review each other's pull requests | |
 | How did you split the work? | By area, with the board and one milestone per sprint; contracts first (MQTT topics, JSON, API) so that four people worked at once | [wiki](https://github.com/Mirenlepee/IoT_Final_Project/wiki/Team-and-contributions) |
 

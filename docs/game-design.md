@@ -178,14 +178,21 @@ start ──► question ──► guess ──► reveal ──► score ──
 4. **Reveal.** The station reads the real value (median of 5 samples) and shows
    it next to the guess.
 5. **Score.** Base score, hit or miss, streak, multiplier, Nature Whisperer bonus
-   and round points are shown. The station gives physical feedback (wired in
-   [#35](https://github.com/Mirenlepee/IoT_Final_Project/issues/35)):
+   and round points are shown. The station gives physical feedback for 3 seconds
+   ([#35](https://github.com/Mirenlepee/IoT_Final_Project/issues/35),
+   [`feedback.py`](../station/rules/feedback.py)). It has one red LED and a buzzer
+   ([hardware](hardware.md)), so the patterns differ in how the LED moves and in
+   the sound, not in colour:
 
-   | Result | Feedback (proposal) |
-   |--------|---------------------|
-   | Nature Whisperer (base ≥ 90) | Green LED blinking + short melody |
-   | Hit (base 50 – 89) | Green LED + one beep |
-   | Miss (base < 50) | Red LED |
+   | Result | LED (red) | Buzzer |
+   |--------|-----------|--------|
+   | Nature Whisperer (base ≥ 90) | Blinks fast | Three short beeps |
+   | Hit (base 50 – 89) | Steady | One beep |
+   | Miss (base < 50) | Blinks slowly | Silent |
+   | No reading (void round) | Unchanged | Silent |
+
+   Then the LED shows the walk conditions again ([actuator rules](actuator-rules.md)).
+   The LCD that the first proposal included is not part of the station.
 
 6. **Next.** The next question, or the session summary (total, Whisperer
    rounds, best streak, leaderboard position) after the last one.

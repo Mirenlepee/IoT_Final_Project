@@ -7,7 +7,7 @@ import pytest
 gpiozero = pytest.importorskip("gpiozero")
 from gpiozero.pins.mock import MockFactory  # noqa: E402
 
-from station.rules import GpioActuators, RuleEngine  # noqa: E402
+from station.rules import GameFeedback, GpioActuators, RuleEngine  # noqa: E402
 from station.rules.outputs import BUZZER_PIN, LED_PIN  # noqa: E402
 
 
@@ -67,3 +67,25 @@ def test_engine_drives_the_gpio_pins(gpio, factory):
     engine.update("poor")
     assert factory.pin(LED_PIN).state is True
     assert wait_for(lambda: factory.pin(BUZZER_PIN).state is True)
+
+
+def test_every_game_feedback_pattern_runs_on_the_gpio_pins(gpio, factory):
+    engine = RuleEngine(gpio)
+    feedback = GameFeedback(engine, hold_s=5.0)
+    try:
+        for result in ("whisperer", "hit", "miss"):
+            assert feedback.handle(result) is True  # LED mode and sound exist for the real pins
+    finally:
+        feedback.close()
+
+
+def test_game_feedback_with_a_real_timer_goes_back_to_the_conditions(gpio, factory):
+    engine = RuleEngine(gpio)
+    engine.update("good")                              # LED off
+    feedback = GameFeedback(engine, hold_s=0.2)
+    try:
+        feedback.handle("hit")
+        assert factory.pin(LED_PIN).state is True      # shown at once
+        assert wait_for(lambda: factory.pin(LED_PIN).state is False, timeout=2.0)  # and gone after 0.2 s
+    finally:
+        feedback.close()

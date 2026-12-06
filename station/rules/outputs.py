@@ -30,6 +30,7 @@ LED_MODES: dict[str, tuple[float, float] | None] = {
 SOUNDS: dict[str, tuple[float, float, int]] = {
     "beep_once": (0.15, 0.15, 1),
     "beep_twice": (0.15, 0.15, 2),
+    "beep_thrice": (0.1, 0.1, 3),  # Nature Whisperer (game feedback, #35)
     "beep_long": (0.6, 0.0, 1),
 }
 

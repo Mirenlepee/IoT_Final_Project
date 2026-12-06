@@ -55,7 +55,9 @@ game from the Pi itself: players only need a phone and a browser.
 
 - A **Grafana dashboard** with the live readings and the Raspberry Pi's own
   health (CPU temperature, load, memory, disk).
-- **LED and buzzer** react to the walk conditions ([rules](docs/actuator-rules.md)).
+- **LED and buzzer** react to the walk conditions ([rules](docs/actuator-rules.md)), and for
+  3 seconds to every round of the game: fast blink and three beeps for a Nature Whisperer,
+  steady light and one beep for a hit, slow blink for a miss.
 - A **daily report** per spot with averages, medians and trends
   (`GET /api/reports/daily`).
 - Everything **starts at boot** with systemd, and the database is backed up daily
@@ -65,9 +67,8 @@ game from the Pi itself: players only need a phone and a browser.
 
 **Not in v1.0** (cut or still open, see the [backlog](docs/product-backlog.md#cut-on-3-december)):
 battery power and the outdoor field test, Telegram/ntfy notifications, edge-AI
-anomaly detection, the LCD display, and — still open when this was written —
-game feedback on the station's LED and buzzer (#35) and the third-party weather
-and air-quality data in the product (#37).
+anomaly detection and the LCD display, and — still open when this was written —
+the third-party weather and air-quality data in the product (#37).
 
 ## How it works
 
@@ -89,7 +90,7 @@ flowchart TB
     API <--> SQLITE
     API <-->|"measure"| BROKER
     API -->|"readings"| INFLUX
-    BROKER <-->|"telemetry every 10 s,<br/>measure"| DAEMON
+    BROKER <-->|"telemetry every 10 s,<br/>measure, feedback"| DAEMON
     DAEMON <--> HW
     BROKER --> TELEGRAF --> INFLUX --> GRAFANA
     KEEPER --> GRAFANA
@@ -119,8 +120,8 @@ maps, electrical rules and the assembly checklist:
 | Grove Light Sensor v1.2 | sensor, analogue | `A0` | ADC channel 0 | Light (lux), calibrated with [`calibrate_light.py`](station/README.md#light-calibration) |
 | Grove Temperature & Humidity v1.2 | sensor, digital | `D22` | 22 | Temperature (°C) and humidity (% RH) |
 | Grove Ultrasonic Ranger | sensor, digital | `D16` | 16 | Distance (cm) |
-| Grove Red LED Button | actuator | `D5` | 5 (LED), 6 (button) | LED shows the walk conditions |
-| Grove Buzzer | actuator | `D18` | 18 | Sound for the walk conditions |
+| Grove Red LED Button | actuator | `D5` | 5 (LED), 6 (button) | LED shows the walk conditions and how each round went |
+| Grove Buzzer | actuator | `D18` | 18 | Sound for poor conditions and for hits and Nature Whisperer rounds |
 
 Power the Pi off before plugging or unplugging a module. The Pi 5 does not
 support `RPi.GPIO`, so the station uses `gpiozero` with the `lgpio` backend and
@@ -197,6 +198,7 @@ The main ones:
 | `STATION_SAMPLE_INTERVAL_S`, `STATION_SAMPLE_COUNT` | `10`, `5` | Seconds between readings, and samples per reading (median) |
 | `STATION_LIGHT_ADC_CHANNEL`, `STATION_DHT_GPIO`, `STATION_ULTRASONIC_GPIO` | `0`, `22`, `16` | Where the sensors are plugged ([hardware](docs/hardware.md)) |
 | `STATION_RULES` | `1` | `0` turns the LED and buzzer rules off |
+| `STATION_FEEDBACK`, `STATION_FEEDBACK_SECONDS` | `1`, `3` | `0` stops the LED and buzzer reacting to each round of the game, and how long the pattern lasts |
 | `MQTT_HOST`, `MQTT_PORT`, `MQTT_USERNAME`, `MQTT_PASSWORD` | `127.0.0.1`, `1883` | The local broker |
 | `GAME_DB_PATH` | `/var/lib/nature-guess/game.db` | SQLite file of players, spots and scores |
 | `SPOT_ID` | `dona-casilda` | Spot where the station is installed now |
@@ -331,6 +333,11 @@ Cover the light sensor with a hand: after two readings (10 s with the demo's 5 s
 interval, 20 s at the normal 10 s) the LED turns on and the buzzer beeps twice ([rules](docs/actuator-rules.md)). The same beep sounds at
 most once every 10 minutes, so **restart the station after rehearsing**.
 
+Then play a round on the phone: for 3 seconds after each guess the station shows the result
+(fast blink and three beeps for a Nature Whisperer, steady light and one beep for a hit, slow
+blink for a miss) and goes back to the conditions. Without the game, the same patterns can be
+sent by hand with `mosquitto_pub` ([station README](station/README.md#game-feedback)).
+
 ### 6. Stop
 
 `Ctrl+C` in terminals 2 and 3, then
@@ -355,7 +362,7 @@ More in the [Raspberry Pi setup guide](docs/raspberry-pi-setup.md#8-troubleshoot
 
 | Folder | Contents |
 |--------|----------|
-| [`station/`](station/) | Raspberry Pi code. `sensors/` (drivers and simulated mode behind one interface), `daemon/` (MQTT telemetry, health and on-demand measurement), `rules/` (walk conditions → LED and buzzer), `scripts/` (provisioning, environment check, light calibration, demos) |
+| [`station/`](station/) | Raspberry Pi code. `sensors/` (drivers and simulated mode behind one interface), `daemon/` (MQTT telemetry, health and on-demand measurement), `rules/` (walk conditions and game feedback → LED and buzzer), `scripts/` (provisioning, environment check, light calibration, demos) |
 | [`backend/`](backend/) | `app/` (FastAPI: routers for readings, game, spots and reports; MQTT link; InfluxDB store), `game/` (scoring, streaks, difficulty; pure Python), `conditions/` (the good/fair/poor verdict; pure Python), `storage/` (SQLite schema, migrations and the only place with SQL), `scripts/` |
 | [`frontend/`](frontend/) | Mobile-first web UI: one module per screen under `js/views/`, `js/api.js` (the only place that knows HTTP), an in-browser mock of the API, vendored Leaflet |
 | [`deploy/`](deploy/) | Docker Compose (Mosquitto, Telegraf, InfluxDB, Grafana), Grafana dashboard, systemd units, cron job, installer |
