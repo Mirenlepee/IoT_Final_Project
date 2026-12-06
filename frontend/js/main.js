@@ -162,7 +162,8 @@ async function boot() {
 
 // Make it obvious when the numbers are not coming from the station.
 if (config.useMock) {
-  app.before(h('p', { class: 'mock-badge' }, 'Mock data, not from the station'));
+  // An <aside>, so that axe does not report text outside every landmark.
+  app.before(h('aside', { class: 'mock-badge', 'aria-label': 'Warning' }, 'Mock data, not from the station'));
 }
 
 boot();
