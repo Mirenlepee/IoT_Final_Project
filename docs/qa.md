@@ -18,7 +18,7 @@ hardware and is still open** (see [what is left](#5-what-is-left-before-v10)).
 
 ```bash
 ruff check .                                   # lint
-python -m pytest backend station/tests         # 320 backend + 88 station tests
+python -m pytest backend station/tests         # 323 backend + 130 station tests
 python frontend/tests/check_mock_parity.py     # the UI's mock answers like the real API
 ```
 

@@ -50,7 +50,7 @@ def _readings(minutes, values):
     return [
         {"_field": "temperature", "_value": value, "_time": datetime(2026, 12, 1, 10, tzinfo=timezone.utc)
          + timedelta(minutes=minute)}
-        for minute, value in zip(minutes, values)
+        for minute, value in zip(minutes, values, strict=True)
     ]
 
 
