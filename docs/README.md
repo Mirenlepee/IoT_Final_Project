@@ -16,6 +16,7 @@ page on each topic, with links back to these documents.
 | [api-contract.md](api-contract.md) | HTTP contract of the game endpoints shared by the API and the web UI: sessions, guesses, leaderboard, spots, errors (#27, #28, #34) |
 | [external-data.md](external-data.md) | Third-party data sources and how to call them (#30) |
 | [product-backlog.md](product-backlog.md) | Vision, personas, user stories, MoSCoW cut line and sprint plan (#3) |
+| [qa.md](qa.md) | End-to-end QA checklist, results of the laptop run, known bugs and risks for v1.0 (#47) |
 | [project-board.md](project-board.md) | GitHub Projects board: views, statuses, automations and rules (#2) |
 | [sprint-review-2.md](sprint-review-2.md) | Sprint Review 2: demo script, sprint status, retrospective and Sprint 3 plan (#32) |
 | [schemas/](schemas/) | JSON Schema of the sensor reading and an example |

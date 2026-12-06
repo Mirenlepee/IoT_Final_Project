@@ -9,7 +9,7 @@ and the SQLite data-access layer for players, spots, rounds and scores.
 | [`game/`](game/) | Pure game logic | #23 |
 | [`conditions/`](conditions/) | Walk conditions verdict (good / fair / poor) | #21 |
 | [`storage/`](storage/) | SQLite schema, migrations, repository, backups | #24 |
-| [`scripts/`](scripts/) | One-off scripts (external data spike) | #30 |
+| [`scripts/`](scripts/) | `smoke_test.py` (checks a running system end to end, [QA](../docs/qa.md)), `seed_simulated_readings.py`, external data spike | #47, #26, #30 |
 | [`tests/`](tests/) | pytest suite | — |
 
 ## Run the API
