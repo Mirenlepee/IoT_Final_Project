@@ -155,6 +155,45 @@ The mock must score exactly like [`backend/game`](../backend/game). This plays
 python frontend/tests/check_mock_parity.py
 ```
 
+## Accessibility
+
+Checked in #42 on every screen (start, both question screens, reveal, results,
+leaderboard, history and map with its popup), at 360 × 640 and 390 × 844 px:
+
+| Check | Result |
+|-------|--------|
+| Lighthouse 13 (accessibility, start screen) | **100**, goal ≥ 90 |
+| axe-core 4 (WCAG 2.0 A/AA, 2.1 A/AA, 2.2 AA and best practices) | 0 violations |
+| Touch targets (every button, link, radio card, input and map control) | all at least 44 × 44 px |
+| Reflow at 320 px wide | no horizontal scrolling |
+| Keyboard | every control is reachable in a sensible order with a visible ring, there is no trap in the map, Enter opens a marker and Esc closes it |
+
+How each point of the issue is met:
+
+- **Contrast:** ink on white is 18:1, secondary text 8:1, white on the green and red
+  buttons 6:1 or more. The UI is light only on purpose (a dark screen is unreadable
+  in the sun). The map markers have a solid fill, so they do not depend on the tiles.
+- **Not by colour alone:** a hit, a miss, the walk verdict and every map marker
+  carry an icon and a word next to the colour.
+- **Numbers, not sliders:** every guess is typed into a numeric field with the
+  right keypad, so there is no slider to replace.
+- **Labels:** every field has a visible label, errors are announced
+  (`role="alert"`), the screen heading takes the focus on each change, and a
+  marker's name starts with the words it shows (WCAG 2.5.3).
+- **Touch targets:** 60 px buttons, and the map's zoom buttons, popup close button
+  and OpenStreetMap credit are made 44 px (Leaflet's own are 30 px and 24 px).
+
+To repeat the Lighthouse run (needs Chrome and Node.js; serve the UI as in *Try it
+without the API* first):
+
+```bash
+npx lighthouse "http://localhost:8080/?mock" --only-categories=accessibility --view
+```
+
+The map and the other screens need a browser session to reach, so for those use the
+[axe DevTools](https://www.deque.com/axe/devtools/) extension or `axe-core` with
+Playwright on each screen.
+
 ## Design notes
 
 Read outdoors, in sunlight, with one hand, often by children. That is why it is
