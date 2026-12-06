@@ -64,6 +64,16 @@ def test_latest_from_influxdb(store, seeded):
     assert latest["distance"].ts == start + timedelta(minutes=29)  # minute 29 has a distance (29 % 5 != 0)
 
 
+def test_latest_by_spot_from_influxdb(store, seeded):
+    _, start, now = seeded
+    by_spot = store.latest_by_spot(now - timedelta(hours=1))
+    values = by_spot["test-spot"]  # the bucket may hold other spots too: look only at ours
+    assert values["temperature"].value == 39.0
+    assert values["temperature"].spot_id == "test-spot"
+    assert values["temperature"].simulated is True
+    assert values["distance"].ts == start + timedelta(minutes=29)
+
+
 def test_history_raw_paged_and_with_gaps(store, seeded):
     station, start, now = seeded
     first = store.history(station, start, now, ("temperature", "distance"), None, None, 10)

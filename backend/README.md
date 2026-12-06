@@ -111,6 +111,14 @@ UI (#28) and its mock are built on:
 | `POST /api/sessions/{id}/guesses` `{"question", "value"}` | Measures the real value **now**, scores the guess and returns `{result, session}`. `409 question_mismatch` (double tap) / `session_finished`, `422 invalid_guess` (nothing consumed) |
 | `GET /api/leaderboard?scope=all\|spot&period=all_time\|today&nickname=` | Top 10 (best session per player) and the player's own row in `me` |
 | `GET /api/players/{nickname}/history` | The player's latest 20 sessions and the totals over all the finished ones (#33). No session ids |
+| `GET /api/spots` | Every play spot with its position, the walk conditions measured there, the best score and which one the station is at (#34). Still answers if InfluxDB is down |
+
+The conditions of `/api/spots` come from the readings tagged with each spot
+(`location` in InfluxDB), so only a spot where a station is, or recently was, has
+a verdict; the others are `unknown`. To see two spots with live data on a laptop,
+write simulated readings for a second one next to the daemon's:
+`python backend/scripts/seed_simulated_readings.py --spot europa --hours 1 --live`.
+Their verdict is marked `simulated`, and the map says so.
 
 **The real value is never in a response before the guess**: it is measured
 when the guess arrives. The API asks the station daemon over MQTT

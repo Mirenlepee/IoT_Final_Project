@@ -67,6 +67,14 @@ class ReadingsStore(Protocol):
         """Rows in ``[start, stop)``, oldest first, only after ``after`` if given, at most ``limit``."""
         ...
 
+    def latest_by_spot(self, since: datetime) -> dict[str, dict[str, LatestValue]]:
+        """Last value of each sensor at each spot since ``since`` (#34).
+
+        Keyed by spot id (tag ``location``), whichever station wrote it; a spot
+        or a sensor without data is absent.
+        """
+        ...
+
     def daily(self, spot: str, start: datetime, stop: datetime) -> list[dict[str, Any]]:
         """Raw sensor values for ``spot`` in the half-open interval ``[start, stop)``."""
         ...
@@ -111,6 +119,23 @@ def latest_query(bucket: str, station: str, since: datetime) -> str:
         "  |> last()\n"
         # One table per series (tag set); keep the newest per field.
         '  |> group(columns: ["_field"])\n'
+        '  |> sort(columns: ["_time"], desc: true)\n'
+        "  |> limit(n: 1)\n"
+    )
+
+
+def latest_by_spot_query(bucket: str, since: datetime) -> str:
+    """The newest value of each sensor at every spot, for the map (#34)."""
+    fields = " or ".join(f"r._field == {json.dumps(s)}" for s in SENSORS)
+    return (
+        f"from(bucket: {json.dumps(bucket)})\n"
+        f"  |> range(start: {_flux_time(since)})\n"
+        f"  |> filter(fn: (r) => r._measurement == {json.dumps(MEASUREMENT)})\n"
+        f"  |> filter(fn: (r) => {fields})\n"
+        "  |> last()\n"
+        # One table per series (tag set, so also per station and `simulated`);
+        # keep the newest per spot and field.
+        '  |> group(columns: ["location", "_field"])\n'
         '  |> sort(columns: ["_time"], desc: true)\n'
         "  |> limit(n: 1)\n"
     )
@@ -178,17 +203,30 @@ class InfluxReadingsStore:
             log.warning("InfluxDB query failed: %s", error)
             raise ReadingsUnavailable(str(error)) from error
 
+    @staticmethod
+    def _latest_value(record) -> LatestValue:
+        return LatestValue(
+            sensor=record.get_field(),
+            value=float(record.get_value()),
+            ts=record.get_time(),
+            spot_id=record.values.get("location"),
+            simulated=str(record.values.get("simulated", "false")).lower() == "true",
+        )
+
     def latest(self, station: str, since: datetime) -> dict[str, LatestValue]:
         result = {}
         for table in self._query(latest_query(self.bucket, station, since)):
             for record in table.records:
-                result[record.get_field()] = LatestValue(
-                    sensor=record.get_field(),
-                    value=float(record.get_value()),
-                    ts=record.get_time(),
-                    spot_id=record.values.get("location"),
-                    simulated=str(record.values.get("simulated", "false")).lower() == "true",
-                )
+                result[record.get_field()] = self._latest_value(record)
+        return result
+
+    def latest_by_spot(self, since: datetime) -> dict[str, dict[str, LatestValue]]:
+        result: dict[str, dict[str, LatestValue]] = {}
+        for table in self._query(latest_by_spot_query(self.bucket, since)):
+            for record in table.records:
+                value = self._latest_value(record)
+                if value.spot_id:  # points written without a location belong to no spot
+                    result.setdefault(value.spot_id, {})[value.sensor] = value
         return result
 
     def history(self, station, start, stop, sensors, every, after, limit) -> list[HistoryRow]:
