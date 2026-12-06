@@ -12,6 +12,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "displayName": "${__field.labels.device}",
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
@@ -53,6 +54,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "displayName": "${__field.labels.device}",
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
@@ -95,6 +97,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "displayName": "${__field.labels.device}",
           "color": { "mode": "continuous-BlYlRd" },
           "unit": "lux"
         },
@@ -127,6 +130,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "displayName": "${__field.labels.device}",
           "color": { "mode": "continuous-GrYlRd" },
           "unit": "suffix:cm"
         },
@@ -159,6 +163,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "displayName": "${__field.name} · ${__field.labels.device}",
           "color": { "mode": "palette-classic" },
           "custom": {
             "axisCenteredZero": false,
@@ -201,6 +206,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "displayName": "${__field.name} · ${__field.labels.device}",
           "color": { "mode": "palette-classic" },
           "custom": {
             "axisCenteredZero": false,
@@ -240,6 +246,7 @@
       "datasource": { "type": "influxdb", "uid": "nature-guess-influxdb" },
       "fieldConfig": {
         "defaults": {
+          "displayName": "${__field.labels.device}",
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
@@ -274,6 +281,7 @@
       "datasource": { "type": "influxdb", "uid": "nature-guess-influxdb" },
       "fieldConfig": {
         "defaults": {
+          "displayName": "${__field.labels.device}",
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
@@ -308,6 +316,7 @@
       "datasource": { "type": "influxdb", "uid": "nature-guess-influxdb" },
       "fieldConfig": {
         "defaults": {
+          "displayName": "${__field.labels.device}",
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
@@ -342,6 +351,7 @@
       "datasource": { "type": "influxdb", "uid": "nature-guess-influxdb" },
       "fieldConfig": {
         "defaults": {
+          "displayName": "${__field.labels.device}",
           "color": { "mode": "thresholds" },
           "thresholds": {
             "mode": "absolute",
@@ -375,7 +385,7 @@
     {
       "datasource": { "type": "influxdb", "uid": "nature-guess-influxdb" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" } },
+        "defaults": { "color": { "mode": "palette-classic" }, "displayName": "${__field.name}" },
         "overrides": []
       },
       "gridPos": { "h": 9, "w": 24, "x": 0, "y": 19 },
