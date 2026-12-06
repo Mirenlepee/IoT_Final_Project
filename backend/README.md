@@ -168,7 +168,6 @@ Search the code for `DEPENDENCY(#` to find each hook point.
 
 | Issue | What is missing | Hook point |
 |-------|-----------------|------------|
-| **#35** Game feedback on the station | The API publishes `.../cmd/feedback` after every guess, but the daemon does not subscribe to it yet | `station/daemon/mqtt_daemon.py`: subscribe to `cmd/feedback` and drive the LED/buzzer (`app/mqtt_link.py` → `publish_feedback`) |
 | **#37** External data | `/api/conditions` does not use air quality or UV yet | `app/routers/readings.py` → `conditions()` |
 | **#40** systemd | Starting the API at boot on the Pi | A unit running the uvicorn command above |
 | **#43** API docs | Committed copy of the OpenAPI document, kept up to date in CI | `app/export_openapi.py` |

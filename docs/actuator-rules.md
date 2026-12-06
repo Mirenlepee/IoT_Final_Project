@@ -22,7 +22,6 @@ Code: [`station/rules/`](../station/rules/) · Tests:
 | Issue | What is missing | Hook point | What to do when it is done |
 |-------|-----------------|------------|-----------------------------|
 | **#10** LED and buzzer drivers | No drivers in `station/actuators/` yet; it is not known whether the buzzer is active or passive | [`station/rules/outputs.py`](../station/rules/outputs.py) → `GpioActuators` | Make `GpioActuators` call the #10 drivers instead of opening GPIO5/GPIO18 itself. Use `TonalBuzzer` if the buzzer is passive |
-| **#35** Game feedback | While a round is revealed, the game must have priority over the conditions signal | `hook.py` → `on_reading()` | Add `pause()`/`resume()` to `RuleEngine` and skip updates while paused. On resume, re-apply the active rule's LED |
 | **#37** External data | The air-quality index and the UV forecast are not passed to `classify` | `hook.py` → `on_reading()` | Pass `air_quality=` and `uv_index=` when the station has them |
 
 Deployment (#40) is not on the list any more: the service runs from the checkout
@@ -41,6 +40,32 @@ calls it after publishing each telemetry reading:
   (missing library, pin in use) the rules keep running with simulated outputs
   and a warning in the log.
 - A failure in the rules is logged and never stops the telemetry.
+
+## Game feedback (#35)
+
+The same LED and buzzer also react to the player's round. After every guess the API
+publishes `nature-guess/v1/{station}/cmd/feedback {"result": ...}` and the daemon
+([`feedback.py`](../station/rules/feedback.py)) shows a pattern for 3 seconds:
+
+| Result | LED (D5) | Buzzer (D18) |
+|--------|----------|--------------|
+| `whisperer` (base score 90 or more) | Blinks fast | Three short beeps |
+| `hit` (50 to 89) | Steady | One beep |
+| `miss` (below 50) | Blinks slowly | — |
+| `void` (no reading) | Unchanged | — |
+| `idle` | Ends the pattern at once | — |
+
+The station has one red LED, so the patterns differ in movement and sound. The game has
+**priority**: while a pattern is shown the conditions are ignored (`RuleEngine.override`),
+and afterwards the LED goes back to what the active rule says (`release`), with the
+confirmation counters started again. A new result replaces the one being shown. The buzzer
+is **not** subject to the 10-minute cooldown, which belongs to the conditions: one short
+beep per round is the point.
+
+Settings: `STATION_FEEDBACK=0` turns it off (the daemon then does not subscribe to the
+topic), and `STATION_FEEDBACK_SECONDS` is how long the pattern lasts (3). It needs the rules
+(`STATION_RULES=1`), since they own the LED and the buzzer. The LCD of issue #35 is not in
+the station: `cmd/display` stays reserved.
 
 ## How it works
 

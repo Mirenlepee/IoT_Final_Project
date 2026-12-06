@@ -61,6 +61,7 @@ Legend: ✅ passed · ❌ failed (see the [bug list](#4-bugs-and-risks)) · ☐ 
 | 9 | My games | The finished game is listed | ✅ | ☐ | ☐ | ☐ |
 | 10 | **Alerts:** cover the light sensor with a hand | After two readings (10 to 20 s) the LED turns on and the buzzer beeps twice (notifications by message were cut) | n/a | ☐ | | |
 | 11 | Uncover it | After six good readings in a row (30 to 60 s) the LED goes off | n/a | ☐ | | |
+| 11b | **Game feedback:** play a round on the phone and watch the station | For 3 s after each guess: a Nature Whisperer blinks fast and beeps three times, a hit stays on and beeps once, a miss blinks slowly and is silent; then the LED shows the conditions again | ✅ (simulated outputs, real broker) | ☐ | | |
 | 12 | Map of spots | Five spots, the station's one says "The station is here" with a verdict, the others "No data right now" | ✅ | ☐ | ☐ | ☐ |
 | 13 | Map without internet (phone on the Pi's hotspot) | Markers and list still work, a note says the background is not loading | ✅ (offline in the browser) | ☐ | ☐ | ☐ |
 
@@ -90,15 +91,16 @@ audit (axe, Lighthouse 100, keyboard, 320 px, 44 px targets) is in the
 | Id | What | Severity | Where | State |
 |----|------|----------|-------|-------|
 | B1 | **InfluxDB was published on every network interface** of the Pi, with the token as the only protection, while the architecture says "localhost". Anyone on the demo hotspot could read and write the readings | Medium | `deploy/docker-compose.yml` | **Fixed here** (`127.0.0.1:8086`), checked: the stack, Grafana and the API still work and the LAN address is refused |
-| B2 | `trend_per_hour` extrapolates from any window: with 16 s of data it says −407 °C/h and −105 644 lux/h. It is only sensible with a window of some hours | Low | `backend/app/analytics.py` (#36) | Open. Proposal: return `null` when the readings cover less than 30 minutes |
-| B3 | The Grafana panels name every series with all its labels (`temperature {device="…", location="…", …}`), and they mix stations if more than one publishes | Low (cosmetic) | `deploy/grafana/dashboards/nature-guess.json` (#19) | Open. Proposal: a display name and a `device` filter |
-| B4 | The game does not drive the LED and buzzer. The API publishes `cmd/feedback` but the daemon does not listen to it | Medium (a *Must*, unassigned) | #35 | Open. Needs a decision before the freeze: implement it or cut it (the README already lists it as not in v1.0) |
+| B2 | `trend_per_hour` extrapolated from any window: with 16 s of data it said −407 °C/h and −105 644 lux/h | Low | `backend/app/analytics.py` (#36) | **Fixed** in [#99](https://github.com/Mirenlepee/IoT_Final_Project/pull/99): it is `null` while the readings cover less than 30 minutes |
+| B3 | The Grafana panels named every series with all its labels (`temperature {device="…", location="…", …}`) | Low (cosmetic) | `deploy/grafana/dashboards/nature-guess.json` (#19) | **Fixed** in [#100](https://github.com/Mirenlepee/IoT_Final_Project/pull/100): short names with the station. The *Station* and *Location* filters already existed |
+| B4 | The game did not drive the LED and buzzer: the API published `cmd/feedback` but the daemon did not listen to it | Medium (a *Must*) | #35 | **Fixed** by the #35 pull request: the daemon subscribes and shows a pattern for 3 s. Tested with simulated outputs, gpiozero mock pins and the real broker; **not yet seen on the physical LED and buzzer** (R5) |
 | R1 | **Slow answers with the real temperature sensor.** The daemon takes 5 samples per sensor and the DHT driver retries with pauses of 1 s; the API gives up after 3 s and the round is void. The daemon also measures one sensor at a time. With the simulated station every answer takes under 0.1 s, so this cannot be seen on a laptop | High until measured | `station/sensors/temperature_humidity.py`, `station/daemon/mqtt_daemon.py` | **Measure on the Pi**: `smoke_test.py --expect-real` prints the slowest round. If it is above 2 s, lower `STATION_SAMPLE_COUNT` for the on-demand measurement |
 | R2 | Light is not calibrated until someone runs `calibrate_light.py` with a phone light meter, so lux values are only approximate | Medium | [`station/README.md`](../station/README.md#light-calibration) | Open, needs the Pi |
 | R3 | Real **iOS Safari** has not been tried (only Chrome with an emulated iPhone) | Medium | — | Open, needs a phone |
 | R4 | Pi health panels (CPU temperature, memory) cannot be verified off the Pi | Low | — | Open, needs the Pi |
+| R5 | The three game feedback patterns (fast blink and three beeps, steady and one beep, slow blink) have not been seen on the real LED and buzzer. Whether the buzzer is active or passive is still an open point of [hardware](hardware.md), and `beep_thrice` is 0.1 s on and 0.1 s off | Medium | `station/rules/feedback.py` (#35) | Open, needs the Pi: play a round of each kind |
 
-Blocking bugs known today: **none that is certain to block**, but R1 and B4 can become
+Blocking bugs known today: **none that is certain to block**, but R1 and R5 can become
 blocking and must be settled before the freeze.
 
 ## 5. What is left before v1.0

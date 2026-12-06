@@ -121,8 +121,9 @@ sound cooldown. The station has one **red LED** (in the LED button) and a
 | Poor | On | Two short beeps **when the verdict changes to poor**, never repeated, so it does not annoy people nearby |
 | Unknown | Off | — |
 
-The game feedback (#35) has priority over this signal while a round is being
-revealed.
+The game feedback (#35) has priority over this signal: for 3 seconds after each guess the
+LED and the buzzer show how the round went, and then the conditions again
+([actuator rules](actuator-rules.md#game-feedback-35)).
 
 ## Open points
 

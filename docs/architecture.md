@@ -202,7 +202,8 @@ sequenceDiagram
 - If the daemon does not answer within **3 s**, or the reading for that
   quantity is not `ok`, the round is **void** (game design: it scores nothing
   and keeps the streak).
-- The API only *publishes* feedback. If the daemon is down, the round is still
+- The API only *publishes* feedback. The daemon shows it on the LED and the buzzer
+  for 3 s (`station/rules/feedback.py`, #35). If the daemon is down, the round is still
   scored and the player just gets no LED.
 - Readings for the "conditions" and history screens (#26) come from InfluxDB,
   not from MQTT.
