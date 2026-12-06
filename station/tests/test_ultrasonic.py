@@ -148,7 +148,7 @@ def test_ranger_triggers_then_times_the_echo():
 @pytest.mark.parametrize("echo_us, message", [(None, "no echo"), (60_000, "nothing in range")])
 def test_ranger_gives_up(echo_us, message):
     with pytest.raises(TimeoutError, match=message):
-        ranger_on(EchoLine(echo_us=echo_us)).distance
+        ranger_on(EchoLine(echo_us=echo_us)).distance  # noqa: B018 - reading it is what raises
 
 
 def test_a_silent_line_is_an_invalid_reading(mock_pins):

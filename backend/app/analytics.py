@@ -31,7 +31,7 @@ def _trend_per_hour(points: Sequence[tuple[datetime, float]]) -> float:
         return 0.0
     slope = sum(
         (hour - mean_hours) * (value - mean_values)
-        for hour, value in zip(hours, values)
+        for hour, value in zip(hours, values, strict=True)
     ) / denominator
     return round(slope, 4)
 

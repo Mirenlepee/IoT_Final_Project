@@ -1,11 +1,16 @@
 # Runtime dependencies of the API (backend/). Install into the venv:
 #     pip install -r requirements.txt
 # On the Pi, the station venv /opt/nature-guess/venv (docs/raspberry-pi-setup.md).
-fastapi>=0.115
-uvicorn[standard]>=0.30
-pydantic-settings>=2.4
+#
+# Exact versions, so that a new release cannot change a working station by
+# surprise. They are the ones the CI tests (requirements-ci.txt); raise them
+# together, in a pull request. uvicorn and paho-mqtt are not in the CI: they
+# were checked by running the API.
+fastapi==0.163.1
+uvicorn[standard]==0.55.0
+pydantic-settings==2.16.3
 # HTTP client: /health checks InfluxDB; also used by FastAPI's TestClient.
-httpx>=0.27
-influxdb-client>=1.40
+httpx==0.28.1
+influxdb-client==1.50.0
 # MQTT link to the station daemon: fresh measurements and feedback (#27).
-paho-mqtt>=2.0
+paho-mqtt==2.1.0
