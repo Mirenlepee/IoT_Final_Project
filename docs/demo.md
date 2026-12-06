@@ -38,8 +38,8 @@ repository tour. If a part fails, say what is happening and use the backup plan
 - [ ] **After** the smoke test (it leaves a `smoke-test` player), the game database is **new**: delete it and run `init_db`, so the leaderboard starts empty
 - [ ] The three tabs and the terminals are open in the order of the script; Grafana is already logged in with the 15-minute view
 - [ ] Phone: brightness at maximum, screen lock off, the game open, a nickname ready
-- [ ] The repository is **public**, and the project board too (the course brief asks for it)
-- [ ] The [README](../README.md), the wiki and the release `v1.0` open without logging in (try a private window)
+- [ ] The instructor can open the repository (he is a collaborator) and the project board (the owner checks that he is invited to it)
+- [ ] The [README](../README.md), the wiki and the release `v1.0` open for a team member who is not the owner (the repository is private, so they need to be logged in)
 - [ ] A **full rehearsal with the timer**, twice. Write the times in section 5
 
 ### What to carry

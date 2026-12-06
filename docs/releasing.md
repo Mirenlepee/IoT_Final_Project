@@ -32,7 +32,8 @@ Steps for the person who publishes the release (#48). Commits after the tag of
 8. Go on with the ALUD submission (#49) from that tag: `git archive --format=zip`
    builds the zip from exactly what was tagged.
 
-The repository is **private** now. Making it public (needed for the grading, see #46)
-is a setting only the owner can change: *Settings → General → Danger Zone → Change
-visibility*. Do it **after** the secrets scan is clean (see
-[CONTRIBUTING](../CONTRIBUTING.md#scanning-for-secrets)) and before the submission.
+The repository is **private**, and that is enough for the grading: the instructor is a
+collaborator with write access (#46), so the repository does not have to be made public.
+If the team decides to do it anyway, it is a setting only the owner can change: *Settings →
+General → Danger Zone → Change visibility*. Do it **after** the secrets scan is clean (see
+[CONTRIBUTING](../CONTRIBUTING.md#scanning-for-secrets)).

@@ -72,7 +72,8 @@ Keep branches short-lived and focused on a single issue.
 
 ## Secrets and configuration
 
-The repository will be public. **Never commit passwords, tokens or API keys.**
+The repository is private, but the whole team and the instructor can read it, and it may be
+made public later. **Never commit passwords, tokens or API keys.**
 
 - Keep secrets in a local `.env` file (already listed in `.gitignore`).
 - Document every variable in `.env.example` with a placeholder value.
