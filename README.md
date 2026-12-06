@@ -308,8 +308,10 @@ Each message must say `"simulated": false` and have `ok` for the four values.
 If `pi.local` does not resolve (common on phones), run `hostname -I` on the Pi
 and use that address.
 
-Play the demo with **one phone**: the station answers one measurement at a time,
-so several guesses sent together could arrive too late and count as no reading.
+Play the demo with **one phone**. The station waits at most 3 s for each
+measurement, and the real temperature sensor can retry for longer than that, so a
+slow answer counts as "no reading". Run `python backend/scripts/smoke_test.py
+--expect-real` first: it plays a whole game and shows the slowest round.
 
 **Network:** do not count on the university Wi-Fi, which may not let devices see
 each other. Use a phone's hotspot: it also gives the Pi internet to set its
@@ -420,6 +422,11 @@ ruff check .                     # Lint (ruff)
 python -m pytest backend         # Backend tests
 python -m pytest station/tests   # Station tests
 ```
+
+With the system running (quickstart B, or on the Pi),
+`python backend/scripts/smoke_test.py` plays a whole game over HTTP and checks every
+link of the chain in about 5 seconds. The full test plan and its results are in
+[`docs/qa.md`](docs/qa.md).
 
 The CI installs exactly [`requirements-ci.txt`](requirements-ci.txt), so a
 check that passes here passes there. A red check on your pull request means
