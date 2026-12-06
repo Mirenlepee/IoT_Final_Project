@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from statistics import mean, median
 from typing import Any, Mapping, Sequence
 
@@ -18,9 +18,19 @@ QUESTION_BY_QUANTITY = {
 }
 
 
-def _trend_per_hour(points: Sequence[tuple[datetime, float]]) -> float:
-    if len(points) < 2:
-        return 0.0
+# A slope over a few seconds, multiplied up to an hour, is noise: 16 s of simulated
+# data once gave -407 degrees C per hour. Below this span there is no trend to report.
+MIN_TREND_SPAN = timedelta(minutes=30)
+
+
+def _trend_per_hour(points: Sequence[tuple[datetime, float]]) -> float | None:
+    """Least-squares slope in units per hour, or None if the readings cover too little time.
+
+    ``points`` must be sorted by time. None means "not enough data", which is not the
+    same as 0.0 ("the value is steady").
+    """
+    if len(points) < 2 or points[-1][0] - points[0][0] < MIN_TREND_SPAN:
+        return None
     origin = points[0][0]
     hours = [(timestamp - origin).total_seconds() / 3600 for timestamp, _ in points]
     values = [value for _, value in points]
@@ -28,7 +38,7 @@ def _trend_per_hour(points: Sequence[tuple[datetime, float]]) -> float:
     mean_values = mean(values)
     denominator = sum((hour - mean_hours) ** 2 for hour in hours)
     if denominator == 0:
-        return 0.0
+        return None
     slope = sum(
         (hour - mean_hours) * (value - mean_values)
         for hour, value in zip(hours, values, strict=True)
@@ -38,7 +48,7 @@ def _trend_per_hour(points: Sequence[tuple[datetime, float]]) -> float:
 
 def summarize_readings(
     rows: Sequence[Mapping[str, Any]],
-) -> dict[str, dict[str, float | int]]:
+) -> dict[str, dict[str, float | int | None]]:
     """Summarize Influx-style rows containing ``_field``, ``_value`` and ``_time``."""
     grouped: dict[str, list[tuple[datetime, float]]] = defaultdict(list)
     for row in rows:
@@ -52,7 +62,7 @@ def summarize_readings(
         )
         grouped[str(quantity)].append((timestamp, float(raw_value)))
 
-    report: dict[str, dict[str, float | int]] = {}
+    report: dict[str, dict[str, float | int | None]] = {}
     for quantity in QUANTITIES:
         points = sorted(grouped.get(quantity, []), key=lambda point: point[0])
         if not points:

@@ -72,7 +72,8 @@ Examples of each response are in `/docs`.
 The readings endpoints take an optional `station` (default `STATION_ID`) and answer 503
 `readings_unavailable` when InfluxDB is down; the game endpoints keep working.
 The daily report summarizes each sensor's count, mean, median, minimum, maximum
-and hourly trend. Its game ranking uses mean lost base-score points per
+and hourly trend (`trend_per_hour`, `null` while the readings of the day cover less than
+30 minutes, because a slope over seconds says nothing). Its game ranking uses mean lost base-score points per
 quantity, considering only non-void rounds from finished sessions at that spot
 on the selected day. The report also answers 503 if InfluxDB is unavailable.
 
