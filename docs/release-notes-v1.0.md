@@ -75,7 +75,7 @@ Things to know:
 
 ## Verified
 
-- 320 backend and 88 station tests, lint, and the UI mock against the real game logic
+- 323 backend and 130 station tests, lint, and the UI mock against the real game logic
   (400 games, 0 differences).
 - The whole chain with a simulated station in Docker, and the README steps on an empty
   computer: [`docs/qa.md`](qa.md).
