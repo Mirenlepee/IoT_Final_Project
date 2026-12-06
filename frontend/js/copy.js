@@ -72,6 +72,14 @@ export const CONDITIONS = {
   unknown: 'no walk verdict, the station has no recent readings',
 };
 
+// The map of play spots (#34). `short` fits in a marker, `long` in the list.
+export const SPOT_LEVELS = {
+  good: { short: 'Good', long: 'Good for a walk' },
+  fair: { short: 'Fair', long: 'Fair for a walk' },
+  poor: { short: 'Poor', long: 'Poor for a walk' },
+  unknown: { short: 'No data', long: 'No recent readings' },
+};
+
 /** Turns an ApiError into what the player should read: a title and what to do next. */
 export function describeError(error, context = {}) {
   switch (error.code) {
@@ -104,6 +112,11 @@ export function describeError(error, context = {}) {
       return {
         title: 'That game is over',
         detail: 'A game lasts 15 minutes. Start a new one to keep playing.',
+      };
+    case 'map_unavailable':
+      return {
+        title: 'The map could not load',
+        detail: 'The list of spots below has the same information.',
       };
     case 'internal_error':
     case 'http_error':

@@ -75,3 +75,6 @@ export const getHistory = (nickname) =>
 
 /** GET /api/conditions → { level: 'good' | 'fair' | 'poor' | 'unknown', ts } */
 export const getConditions = () => request('GET', '/conditions');
+
+/** GET /api/spots → { readings_available, spots: [{ id, name, lat, lon, current, conditions, best_score }] } */
+export const getSpots = () => request('GET', '/spots');

@@ -88,13 +88,15 @@ export function segmented({ label, name, options, value, onChange }) {
         h('span', { class: 'choice__name' }, option.name))));
 }
 
-/** The two ways into the scores, from the start and the results screens. */
+/** The ways into the scores and the map, from the start and the results screens. */
 export function scoreLinks(actions) {
   return h('div', { class: 'links' },
     h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => actions.openLeaderboard() },
       'Leaderboard'),
     h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => actions.openHistory() },
-      'My games'));
+      'My games'),
+    h('button', { type: 'button', class: 'btn btn--quiet', onClick: () => actions.openMap() },
+      'Map of spots'));
 }
 
 /** The fixed bar at the bottom of a screen, where a thumb rests. */

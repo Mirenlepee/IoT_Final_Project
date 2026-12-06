@@ -301,6 +301,50 @@ if there is no reading at all. The UI calls this endpoint **after** the guess is
 scored and treats a failure as non-fatal: the reveal is shown without the
 verdict.
 
+### `GET /api/spots` — play spots for the map (#34)
+
+Every spot with its position, the walk conditions measured there and the best
+score ever played there. The map screen shows them as markers, and as a list
+under the map for anyone who cannot use the map (no internet for the tiles, a
+screen reader).
+
+```json
+{
+  "readings_available": true,
+  "spots": [
+    {
+      "id": "dona-casilda",
+      "name": "Parque de Doña Casilda de Iturrizar",
+      "lat": 43.2657937,
+      "lon": -2.941587,
+      "current": true,
+      "conditions": { "level": "good", "ts": "2026-12-01T10:03:02.000Z", "simulated": false },
+      "best_score": { "nickname": "Miren", "total": 498, "difficulty": "normal" }
+    },
+    {
+      "id": "europa",
+      "name": "Parque Europa",
+      "lat": 43.2538482,
+      "lon": -2.9047895,
+      "current": false,
+      "conditions": { "level": "unknown", "ts": null, "simulated": false },
+      "best_score": null
+    }
+  ]
+}
+```
+
+- `current` is the spot where the station is installed now (`SPOT_ID`).
+- `conditions` is the same verdict as `/api/conditions` (`good`, `fair`, `poor`,
+  `unknown`), computed from the readings **tagged with that spot**. Values older
+  than five minutes are ignored, so a spot nobody is measuring is `unknown`, and
+  `ts` is then the time of its last reading (`null` if it never had one).
+  `simulated` is true when the verdict rests on simulated sensor values; the UI
+  says so.
+- `best_score` is the best finished game played at the spot, or `null`.
+- `readings_available` is `false` when InfluxDB could not be queried. The spots
+  and the scores still come back, with every verdict `unknown`.
+
 ## Cheating and its limits
 
 The game endpoints never expose the answer before the guess, but

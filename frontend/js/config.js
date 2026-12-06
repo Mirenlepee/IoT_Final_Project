@@ -5,11 +5,12 @@
 //   /?mock                              in-browser mock of docs/api-contract.md
 //   /?mock&latency=1500                 slow network, to see the loading states
 //   /?mock&fail=guess                   first guess fails (start | guess | session |
-//                                       conditions | leaderboard | history |
+//                                       conditions | leaderboard | history | spots |
 //                                       network); add &failures=3 to fail the first
 //                                       three calls
 //   /?mock&void=2                       round 2 is void (the station cannot measure)
-//   /?mock&conditions=poor              verdict returned by /api/conditions
+//   /?mock&conditions=poor              verdict returned by /api/conditions, and
+//                                       shown for the station's spot on the map
 //                                       (good | fair | poor | unknown)
 //
 // `globalThis` and optional chaining keep this module importable outside a
@@ -30,6 +31,9 @@ export const config = {
   useMock: params.has('mock'),
   // A phone on the park's hotspot can be slow; give up instead of spinning forever.
   requestTimeoutMs: 10_000,
+  // Map background. It needs internet, so on the station's own hotspot the map
+  // shows the markers over a plain background and the list carries the rest.
+  mapTileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   mock: {
     latency: numberParam('latency', 350),
     fail: params.get('fail'),

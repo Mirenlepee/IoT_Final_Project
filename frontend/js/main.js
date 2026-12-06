@@ -2,8 +2,8 @@
 //
 //   start ─► question ─► reveal ─► question … ─► reveal ─► results ─► start
 //
-// The leaderboard and "My games" open from the start and the results screens,
-// and "Back" returns to the one they came from.
+// The leaderboard, "My games" and the map of spots open from the start and the
+// results screens, and "Back" returns to the one they came from.
 //
 // The screens (js/views/) only build DOM and call `actions`; everything that
 // talks to the API or changes screen happens here.
@@ -14,6 +14,7 @@ import { h } from './dom.js';
 import { memory } from './storage.js';
 import { historyView } from './views/history.js';
 import { leaderboardView } from './views/leaderboard.js';
+import { mapView } from './views/map.js';
 import { actionBar, errorBanner, loadingScreen, screen } from './views/parts.js';
 import { questionView } from './views/question.js';
 import { revealView } from './views/reveal.js';
@@ -121,6 +122,10 @@ const actions = {
     show(historyView({ nickname: memory.nickname }, actions));
   },
 
+  openMap() {
+    show(mapView({}, actions));
+  },
+
   // There is a game in memory on the results screen, and none on the start screen.
   back() {
     if (game.session) showSummary();
@@ -130,6 +135,7 @@ const actions = {
   loadConditions: () => api.getConditions(),
   loadLeaderboard: (query) => api.getLeaderboard(query),
   loadHistory: (nickname) => api.getHistory(nickname),
+  loadSpots: () => api.getSpots(),
 };
 
 async function boot() {

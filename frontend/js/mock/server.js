@@ -274,6 +274,10 @@ function allGames(now) {
   ];
 }
 
+// Ties broken like the game design: points, then Nature Whisperers, then who got there first.
+const better = (a, b) =>
+  b.total - a.total || b.whisperer_count - a.whisperer_count || a.finishedAt - b.finishedAt;
+
 function leaderboard({ query }) {
   const scope = query.scope ?? 'all';
   const period = query.period ?? 'all_time';
@@ -282,10 +286,8 @@ function leaderboard({ query }) {
   const finished = allGames(now).filter((s) => s.status === 'finished'
     && (period !== 'today' || madridDay(s.finishedAt) === madridDay(now)));
 
-  // Each player once, with their best session; ties broken like the game design.
+  // Each player once, with their best session.
   const best = new Map();
-  const better = (a, b) =>
-    b.total - a.total || b.whisperer_count - a.whisperer_count || a.finishedAt - b.finishedAt;
   for (const entry of finished) {
     const key = entry.nickname.toLowerCase();
     if (!best.has(key) || better(entry, best.get(key)) < 0) best.set(key, entry);
@@ -339,6 +341,44 @@ function conditions() {
   return { level, ts: level === 'unknown' ? null : iso(Date.now()) };
 }
 
+// The seeded spots of backend/storage/seed/spots.json. The mock plays every game
+// at SPOT, the station's spot, so only that one has scores. Europa also has live
+// (simulated) readings, so the map shows more than one kind of marker.
+const SPOTS = [
+  { id: 'dona-casilda', name: 'Parque de Doña Casilda de Iturrizar', lat: 43.2657937, lon: -2.941587 },
+  { id: 'europa', name: 'Parque Europa', lat: 43.2538482, lon: -2.9047895 },
+  { id: 'etxebarria', name: 'Parque Etxebarria', lat: 43.2620088, lon: -2.9192213 },
+  { id: 'miribilla', name: 'Parque Miribilla', lat: 43.2528937, lon: -2.9278927 },
+  { id: 'artxanda', name: 'Parque Mirador de Artxanda', lat: 43.2745115, lon: -2.9212222 },
+];
+
+function spots() {
+  const now = Date.now();
+  const winner = allGames(now).filter((s) => s.status === 'finished').sort(better)[0];
+  const level = config.mock.conditions;
+
+  const conditionsOf = (spot) => {
+    if (spot.id === SPOT.id) {
+      // Like the API: `unknown` has no verdict, and no time either if nothing was ever read.
+      return { level, ts: level === 'unknown' ? null : iso(now - 20_000), simulated: false };
+    }
+    if (spot.id === 'europa') return { level: 'fair', ts: iso(now - 90_000), simulated: true };
+    return { level: 'unknown', ts: null, simulated: false };
+  };
+
+  return {
+    readings_available: true,
+    spots: SPOTS.map((spot) => ({
+      ...spot,
+      current: spot.id === SPOT.id,
+      conditions: conditionsOf(spot),
+      best_score: spot.id === SPOT.id && winner
+        ? { nickname: winner.nickname, total: winner.total, difficulty: winner.difficulty }
+        : null,
+    })),
+  };
+}
+
 const ROUTES = [
   ['POST', /^\/sessions$/, 'start', postSession],
   ['GET', /^\/sessions\/([^/]+)$/, 'session', getSession],
@@ -346,6 +386,7 @@ const ROUTES = [
   ['GET', /^\/leaderboard$/, 'leaderboard', leaderboard],
   ['GET', /^\/players\/([^/]+)\/history$/, 'history', history],
   ['GET', /^\/conditions$/, 'conditions', conditions],
+  ['GET', /^\/spots$/, 'spots', spots],
 ];
 
 // ------------------------------------------------------------------ transport
