@@ -12,7 +12,7 @@ Three kinds of tests exist, and they find different problems:
 | **Station and phones** | The Raspberry Pi and real phones | The team, in person | Real sensors, LED and buzzer, boot, real iOS and Android |
 
 The first two are done and recorded below. **The third one cannot be done without the
-hardware and is still open** (see [what is left](#what-is-left-before-v10)).
+hardware and is still open** (see [what is left](#5-what-is-left-before-v10)).
 
 ## 1. Automatic checks
 

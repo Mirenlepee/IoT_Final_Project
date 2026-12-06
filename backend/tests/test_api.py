@@ -81,7 +81,7 @@ def test_health_ok(client):
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["version"] == "0.1.0"
+    assert body["version"] == "1.0.0"
     assert body["checks"]["database"] == {"status": "ok", "detail": "schema version 2"}
     assert body["checks"]["influxdb"]["status"] == "not_configured"
     assert body["checks"]["mqtt"]["status"] == "not_configured"

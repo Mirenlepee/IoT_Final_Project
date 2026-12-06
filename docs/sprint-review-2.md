@@ -17,7 +17,7 @@ Terminals on screen: the station (terminal 2) and the MQTT messages.
 Open these tabs, in this order:
 
 1. [Project board](https://github.com/users/Mirenlepee/projects/2), view *Sprint backlog*
-2. Grafana: `http://pi.local:3000/d/nature-guess?from=now-15m&to=now&refresh=10s` (log in first, see the [README](../README.md#data-visualization))
+2. Grafana: `http://pi.local:3000/d/nature-guess?from=now-15m&to=now&refresh=10s` (log in first, see the [README](../README.md#4-open-it-from-the-laptop-and-the-phone))
 3. Web UI: `http://pi.local:8000/`
 4. API documentation: `http://pi.local:8000/docs`
 5. [Pull requests](https://github.com/Mirenlepee/IoT_Final_Project/pulls?q=is%3Apr) and [Actions](https://github.com/Mirenlepee/IoT_Final_Project/actions)

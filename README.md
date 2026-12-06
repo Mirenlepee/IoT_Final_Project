@@ -305,6 +305,9 @@ Each message must say `"simulated": false` and have `ok` for the four values.
 | Grafana | `http://pi.local:3000/d/nature-guess?from=now-15m&to=now&refresh=10s` |
 | API documentation | `http://pi.local:8000/docs` |
 
+Grafana asks for a login: `GRAFANA_USERNAME` and `GRAFANA_PASSWORD` of the `.env`
+the stack was started with, or `admin` / `admin` if it was started without one.
+
 If `pi.local` does not resolve (common on phones), run `hostname -I` on the Pi
 and use that address.
 

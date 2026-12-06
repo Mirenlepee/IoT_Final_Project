@@ -11,7 +11,7 @@ in [`raspberry-pi-setup.md`](raspberry-pi-setup.md); the verification script is
 
 > **Read before assembling:** the Base Hat is 3.3 V only, and Grove modules must
 > never be plugged or unplugged while the Pi is powered. See
-> [Electrical rules](#electrical-rules).
+> [Electrical rules](#6-power-and-electrical-rules).
 
 ## 1. Inventory
 
