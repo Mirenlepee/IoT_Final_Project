@@ -28,9 +28,9 @@ on purpose:
 | Add to the URL | Effect |
 |----------------|--------|
 | `&latency=1500` | Slow network: shows the loading states |
-| `&fail=guess` | The first guess fails (`start`, `guess`, `session`, `conditions`, `leaderboard`, `history` or `network`) so the error and the retry can be seen. `&failures=3` fails the first three calls |
+| `&fail=guess` | The first guess fails (`start`, `guess`, `session`, `conditions`, `leaderboard`, `history`, `spots` or `network`) so the error and the retry can be seen. `&failures=3` fails the first three calls |
 | `&void=2` | Round 2 is void: the station could not measure |
-| `&conditions=poor` | Verdict returned by `/api/conditions` (`good`, `fair`, `poor`, `unknown`) |
+| `&conditions=poor` | Verdict returned by `/api/conditions`, and shown for the station's spot on the map (`good`, `fair`, `poor`, `unknown`) |
 
 Reloading the page in the middle of a game resumes it, like the real API does.
 The mock keeps its data in the browser's `localStorage`; clearing it starts from
@@ -105,6 +105,28 @@ Both open from the start and the results screens, and **Back** returns there.
 Streaks start at 0 in every game, so the current one is on the question and
 reveal screens, and "My games" shows the best ones.
 
+## Map of play spots
+
+**Map of spots**, next to those two buttons, shows the seeded parks of Bilbao on
+an [OpenStreetMap](https://www.openstreetmap.org/copyright) map made with
+[Leaflet](https://leafletjs.com). Each marker is a pill with an icon and a word
+(*Good*, *Fair*, *Poor*, *No data*), so the verdict never depends on its colour;
+tapping it opens the spot's conditions, when they were measured and its best
+score. Under the map the same information comes as a list, with a **Show on map**
+button on each spot. The station's spot comes first.
+
+- **Only a spot with a station has live data.** The verdicts are computed from the
+  readings tagged with each spot, so the others say *No data* instead of
+  guessing. (Air quality and weather for the other parks would come from #37.)
+- **Without internet** the map background does not load, which is the normal case
+  on the station's own hotspot. The markers stay over a grey background, a note
+  says why, and the list works as usual. If Leaflet itself cannot load, the list
+  is shown alone.
+- **Leaflet is vendored** in [`vendor/leaflet/`](vendor/leaflet/README.md) (no CDN, see
+  ADR-4) and only downloaded when the map opens.
+- **No "nearest spot" button.** Phone geolocation only works over HTTPS, and the
+  station serves plain HTTP on its hotspot, so the browser would always refuse it.
+
 ## Layout
 
 | Path | What it is |
@@ -113,9 +135,10 @@ reveal screens, and "My games" shows the best ones.
 | `css/base.css` | Colours, type and the rules of the look (read it before changing a colour) |
 | `css/screens.css` | Layout and components |
 | `js/main.js` | Entry point: which screen to show, and the moves between them |
-| `js/views/` | One module per screen (`start`, `question`, `reveal`, `summary`, `leaderboard`, `history`) and the shared `parts.js`. They build DOM and call actions; they never fetch |
+| `js/views/` | One module per screen (`start`, `question`, `reveal`, `summary`, `leaderboard`, `history`, `map`) and the shared `parts.js`. They build DOM and call actions; they never fetch |
 | `js/api.js` | The calls of the contract. The only place that knows about HTTP |
 | `js/mock/server.js` | The mock of the contract, loaded only with `?mock` |
+| `js/leaflet-loader.js`, `vendor/leaflet/` | The map library, copied here and loaded only when the map opens |
 | `js/copy.js` | Every word the player reads, so the UI can be translated |
 | `js/config.js`, `errors.js`, `storage.js`, `dom.js`, `format.js` | Settings, the `ApiError` type, what the phone remembers, DOM helpers, number formatting |
 
