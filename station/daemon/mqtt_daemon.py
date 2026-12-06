@@ -49,6 +49,9 @@ class DaemonConfig:
     health_interval_s: float = 60.0
     # Actuator rules (#22): walk conditions drive the LED and the buzzer.
     rules_enabled: bool = True
+    # Game feedback (#35): the LED and buzzer react to the player's round. Needs the rules.
+    feedback_enabled: bool = True
+    feedback_hold_s: float = 3.0
     sensor: StationConfig = field(default_factory=StationConfig)
 
     @classmethod
@@ -66,12 +69,16 @@ class DaemonConfig:
             sample_count=int(env.get("STATION_SAMPLE_COUNT", "5")),
             health_interval_s=float(env.get("STATION_HEALTH_INTERVAL_S", "60")),
             rules_enabled=env.get("STATION_RULES", "1").strip().lower() not in ("0", "false", "no", "off"),
+            feedback_enabled=env.get("STATION_FEEDBACK", "1").strip().lower() not in ("0", "false", "no", "off"),
+            feedback_hold_s=float(env.get("STATION_FEEDBACK_SECONDS", "3")),
             sensor=StationConfig.from_env(env),
         )
         if config.sample_count < 1:
             raise ValueError("STATION_SAMPLE_COUNT must be at least 1")
         if config.health_interval_s <= 0:
             raise ValueError("STATION_HEALTH_INTERVAL_S must be positive")
+        if config.feedback_hold_s <= 0:
+            raise ValueError("STATION_FEEDBACK_SECONDS must be positive")
         return config
 
 
@@ -96,7 +103,10 @@ class StationDaemon:
         try:
             from station.rules.hook import ConditionsRules
 
-            return ConditionsRules.for_station(simulated=self.config.sensor.mode == "simulated")
+            return ConditionsRules.for_station(
+                simulated=self.config.sensor.mode == "simulated",
+                feedback_hold_s=self.config.feedback_hold_s,
+            )
         except Exception as exc:  # noqa: BLE001 - the rules must never stop the telemetry
             logger.warning("Actuator rules disabled: %s", exc)
             return None
@@ -109,6 +119,23 @@ class StationDaemon:
             self.rules.on_reading(reading)
         except Exception:  # noqa: BLE001 - a broken LED must not stop the telemetry
             logger.exception("Actuator rules failed on reading %s", reading.get("seq"))
+
+    @property
+    def listens_to_feedback(self) -> bool:
+        """The game feedback needs the actuator rules (they own the LED and the buzzer)."""
+        return self.rules is not None and self.config.feedback_enabled
+
+    def handle_feedback(self, payload: bytes | str) -> None:
+        """Show the result of the player's round on the LED and buzzer (#35). Never raises."""
+        if not self.listens_to_feedback:
+            return
+        try:
+            result = json.loads(payload)["result"]
+            self.rules.on_game_feedback(result)
+        except (KeyError, TypeError, ValueError):  # JSONDecodeError is a ValueError
+            logger.warning("Invalid feedback command: %r", payload)
+        except Exception:  # noqa: BLE001 - a broken LED must not stop the daemon
+            logger.exception("Game feedback failed")
 
     def build_reading(self, only: str | None = None) -> dict[str, Any]:
         """One reading of every sensor, or just of the one that measures ``only``."""
@@ -192,10 +219,15 @@ class StationDaemon:
                 logger.error("MQTT connection failed: %s", reason_code)
                 return
             client.subscribe(f"{base_topic}/cmd/measure", qos=1)
+            if self.listens_to_feedback:
+                client.subscribe(f"{base_topic}/cmd/feedback", qos=1)
             client.publish(f"{base_topic}/status", json.dumps({"state": "online", "ts": utc_timestamp()}), qos=1, retain=True)
             logger.info("MQTT connected to %s:%s", self.config.mqtt_host, self.config.mqtt_port)
 
         def on_message(client, userdata, message):
+            if message.topic.endswith("/cmd/feedback"):
+                self.handle_feedback(message.payload)
+                return
             try:
                 command = json.loads(message.payload.decode("utf-8"))
                 request_id = command["request_id"]

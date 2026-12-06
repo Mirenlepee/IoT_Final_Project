@@ -63,6 +63,25 @@ It uses five samples per reading by default (`STATION_SAMPLE_COUNT=5`) and
 reports median values. MQTT credentials are optional and come from
 `MQTT_USERNAME` and `MQTT_PASSWORD`.
 
+## Game feedback
+
+With the actuator rules on, the daemon also subscribes to
+`nature-guess/v1/{station_id}/cmd/feedback`. After each guess the API publishes how the
+round went, and the red LED and the buzzer show it for `STATION_FEEDBACK_SECONDS` (3):
+
+| `result` | LED | Buzzer |
+|----------|-----|--------|
+| `whisperer` | blinks fast | three beeps |
+| `hit` | steady | one beep |
+| `miss` | blinks slowly | silent |
+
+`void` (no reading) shows nothing, and `idle` ends the pattern. The game has priority over the
+walk-conditions rules, which take the LED back afterwards.
+`STATION_FEEDBACK=0` turns it off. Details: [`docs/actuator-rules.md`](../docs/actuator-rules.md#game-feedback-35).
+
+To try it without the game: `docker exec nature-guess-mosquitto mosquitto_pub -t
+nature-guess/v1/station-01/cmd/feedback -m '{"result": "whisperer"}'`.
+
 ## Raspberry Pi health
 
 The daemon publishes `nature-guess/v1/{station_id}/health` every

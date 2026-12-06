@@ -127,8 +127,8 @@ class MqttLink:
     def publish_feedback(self, result: str) -> None:
         """Tell the station how the round went (whisperer, hit, miss, void).
 
-        DEPENDENCY(#35): the daemon does not subscribe to cmd/feedback yet;
-        the issue that connects the game to the actuators adds that side.
+        The daemon shows it on the LED and the buzzer (station/rules/feedback.py, #35).
+        Nobody has to listen: with the station off the round counts all the same.
         """
         if self.connected:
             self.client.publish(f"{self.base}/cmd/feedback", json.dumps({"result": result}), qos=1)
