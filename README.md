@@ -327,8 +327,8 @@ sudo nmcli connection add type wifi ifname wlan0 con-name demo ssid '<hotspot-na
 
 ### 5. Show the actuators
 
-Cover the light sensor with a hand: after about 10 s the LED turns on and the
-buzzer beeps twice ([rules](docs/actuator-rules.md)). The same beep sounds at
+Cover the light sensor with a hand: after two readings (10 s with the demo's 5 s
+interval, 20 s at the normal 10 s) the LED turns on and the buzzer beeps twice ([rules](docs/actuator-rules.md)). The same beep sounds at
 most once every 10 minutes, so **restart the station after rehearsing**.
 
 ### 6. Stop
