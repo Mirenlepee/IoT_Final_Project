@@ -72,12 +72,14 @@ export const CONDITIONS = {
   unknown: 'no walk verdict, the station has no recent readings',
 };
 
-// The map of play spots (#34). `short` fits in a marker, `long` in the list.
+// The map of play spots (#34). `short` fits in a marker, `long` in the list. The
+// long text always contains the short one: a marker is named with the long text,
+// and the name of a control has to include the words it shows (WCAG 2.5.3).
 export const SPOT_LEVELS = {
   good: { short: 'Good', long: 'Good for a walk' },
   fair: { short: 'Fair', long: 'Fair for a walk' },
   poor: { short: 'Poor', long: 'Poor for a walk' },
-  unknown: { short: 'No data', long: 'No recent readings' },
+  unknown: { short: 'No data', long: 'No data right now' },
 };
 
 /** Turns an ApiError into what the player should read: a title and what to do next. */

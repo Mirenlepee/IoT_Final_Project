@@ -14,7 +14,8 @@ import { loadLeaflet } from '../leaflet-loader.js';
 import { actionBar, errorBanner, screen } from './parts.js';
 
 const LEVEL_ICON = { good: 'check', fair: 'dash', poor: 'cross', unknown: 'dash' };
-const ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+// One link, so that it is a single 44 px target instead of two 15 px ones.
+const ATTRIBUTION = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>';
 
 /** A level this screen does not know reads as unknown, never as "undefined". */
 const levelOf = (spot) => (spot.conditions.level in SPOT_LEVELS ? spot.conditions.level : 'unknown');
@@ -68,12 +69,16 @@ async function drawMap(container, spots, note) {
   const L = await loadLeaflet();
   // The zoom buttons sit at the bottom: at the top they would cover the markers.
   // zoomSnap 0.25: the spots are a few km apart, and whole zoom levels waste half the map.
-  const map = L.map(container, { scrollWheelZoom: false, zoomControl: false, zoomSnap: 0.25 });
+  const map = L.map(container, {
+    scrollWheelZoom: false, zoomControl: false, attributionControl: false, zoomSnap: 0.25,
+  });
   L.control.zoom({ position: 'bottomleft' }).addTo(map);
+  // Leaflet's "Leaflet" prefix is only a courtesy link, and it would be a second small target.
+  L.control.attribution({ prefix: false }).addAttribution(ATTRIBUTION).addTo(map);
 
   // The background is optional: if no tile ever arrives (no internet), say why.
   let tilesLoaded = 0;
-  L.tileLayer(config.mapTileUrl, { maxZoom: 19, attribution: ATTRIBUTION })
+  L.tileLayer(config.mapTileUrl, { maxZoom: 19 })
     .on('tileload', () => {
       tilesLoaded++;
       note.hidden = true;
@@ -86,6 +91,11 @@ async function drawMap(container, spots, note) {
   // The view comes first: Leaflet puts a marker on the page only once the map has
   // one. One spot alone would zoom in to the street, so cap it at a park-sized view.
   map.fitBounds(L.latLngBounds(spots.map((s) => [s.lat, s.lon])), { padding: [60, 60], maxZoom: 15 });
+
+  // Leaflet only listens for Escape while the map itself has the focus, not a marker.
+  container.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') map.closePopup();
+  });
 
   const markers = new Map();
   for (const spot of spots) {
@@ -117,13 +127,17 @@ const stationFirst = (spots) => [...spots.filter((s) => s.current), ...spots.fil
  * @param actions.back()
  */
 export function mapView(_props, actions) {
-  const results = h('div', { class: 'stack', 'aria-live': 'polite' });
+  // Not an aria-live region itself: replacing the map and the list would make a
+  // screen reader read all of it. This says in one sentence that it is ready.
+  const results = h('div', { class: 'stack' });
+  const status = h('p', { class: 'visually-hidden', role: 'status' });
   let latest = 0;
 
   async function show({ spots, readings_available: readingsAvailable }) {
     const ordered = stationFirst(spots);
     if (ordered.length === 0) {
       results.replaceChildren(h('p', {}, 'There are no play spots yet.'));
+      status.textContent = 'There are no play spots yet.';
       return;
     }
 
@@ -141,6 +155,7 @@ export function mapView(_props, actions) {
         container, mapNote, list,
       ].filter(Boolean)); // replaceChildren would print a `false` as text
 
+    status.textContent = `${ordered.length} play spots. The list is below the map.`;
     try {
       const openSpot = await drawMap(container, ordered, mapNote);
       list.replaceChildren(...ordered.map((spot) => spotCard(spot, { onShow: openSpot, mapReady: true })));
@@ -154,6 +169,7 @@ export function mapView(_props, actions) {
     // A second tap on "Try again" must not leave the older answer on screen.
     const request = ++latest;
     results.replaceChildren(h('p', { class: 'lead' }, 'Loading the map…'));
+    status.textContent = 'Loading the map…';
     try {
       const data = await actions.loadSpots();
       if (request === latest && results.isConnected) await show(data);
@@ -169,6 +185,7 @@ export function mapView(_props, actions) {
       h('h1', { class: 'title', tabindex: '-1' }, 'Map of play spots'),
       h('p', { class: 'lead' },
         'Each marker shows the walk conditions measured at that spot. Only a spot with a station has live data.'),
+      status,
       results,
     ],
     actions: actionBar(

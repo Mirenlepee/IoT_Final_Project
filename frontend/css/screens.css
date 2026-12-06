@@ -752,12 +752,19 @@
 }
 
 .map.leaflet-container .leaflet-control-attribution {
-  font-size: 0.75rem;
-  color: var(--ink);
+  padding: 0;
+  background: rgb(255 255 255 / 0.9);
+  font-size: 0.875rem;
 }
 
+/* The credit OpenStreetMap asks for, as a 44 px target. */
 .map.leaflet-container .leaflet-control-attribution a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 10px;
   color: var(--ink);
+  font-weight: 700;
   text-decoration: underline;
 }
 
