@@ -59,8 +59,8 @@ Legend: ✅ passed · ❌ failed (see the [bug list](#4-bugs-and-risks)) · ☐ 
 | 7 | Reload in the middle of a game | The game resumes at the same question | ✅ | ☐ | ☐ | ☐ |
 | 8 | Leaderboard | The player is on it, with the right total | ✅ | ☐ | ☐ | ☐ |
 | 9 | My games | The finished game is listed | ✅ | ☐ | ☐ | ☐ |
-| 10 | **Alerts:** cover the light sensor with a hand | After about 10 s the LED turns on and the buzzer beeps twice (notifications by message were cut) | n/a | ☐ | | |
-| 11 | Uncover it | After a few readings the LED goes off | n/a | ☐ | | |
+| 10 | **Alerts:** cover the light sensor with a hand | After two readings (10 to 20 s) the LED turns on and the buzzer beeps twice (notifications by message were cut) | n/a | ☐ | | |
+| 11 | Uncover it | After six good readings in a row (30 to 60 s) the LED goes off | n/a | ☐ | | |
 | 12 | Map of spots | Five spots, the station's one says "The station is here" with a verdict, the others "No data right now" | ✅ | ☐ | ☐ | ☐ |
 | 13 | Map without internet (phone on the Pi's hotspot) | Markers and list still work, a note says the background is not loading | ✅ (offline in the browser) | ☐ | ☐ | ☐ |
 
