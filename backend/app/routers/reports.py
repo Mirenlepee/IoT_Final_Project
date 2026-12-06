@@ -25,7 +25,7 @@ class GameMisjudgement(BaseModel):
 class DailyReport(BaseModel):
     spot: str
     day: date
-    readings: dict[str, dict[str, float | int]]
+    readings: dict[str, dict[str, float | int | None]]
     game: list[GameMisjudgement]
 
 
