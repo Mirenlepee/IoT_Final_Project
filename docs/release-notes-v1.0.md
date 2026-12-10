@@ -38,7 +38,7 @@ first, then reveals the real measurement and scores the guess.
 
 **For developers**
 - REST API documented in Swagger (`/docs`) and in [`docs/api-contract.md`](api-contract.md).
-- 453 automatic tests (323 backend, 130 station), lint and the same checks on every pull request.
+- 505 automatic tests (375 backend, 130 station), lint and the same checks on every pull request.
 - A smoke test that plays a whole game against a running system
   (`backend/scripts/smoke_test.py`).
 - The whole system runs on a laptop with simulated sensors.
@@ -83,7 +83,7 @@ Things to know:
 
 ## Verified
 
-- 323 backend and 130 station tests, lint, and the UI mock against the real game logic
+- 375 backend and 130 station tests, lint, and the UI mock against the real game logic
   (400 games, 0 differences).
 - The whole chain with a simulated station in Docker, and the README steps on an empty
   computer: [`docs/qa.md`](qa.md).
