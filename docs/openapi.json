@@ -779,10 +779,148 @@
           }
         }
       }
+    },
+    "/api/external": {
+      "get": {
+        "tags": [
+          "external"
+        ],
+        "summary": "Official forecast and air quality of a spot",
+        "description": "What third-party services say about the spot: the Open-Meteo forecast (temperature,\nhumidity, UV index) and the air-quality index of the nearest official station, each with its\nsource, time and attribution, and for the station's own spot the comparison with its sensors.\n\nAlways answers 200: a source that is down, slow or without recent data is `null`. Values are\ncached (forecast 15 min, air quality 30 min), so the services are called only now and then.",
+        "operationId": "external_api_external_get",
+        "parameters": [
+          {
+            "name": "spot",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Id of the spot (see `GET /api/spots`). Default: the spot where the station is (SPOT_ID)",
+              "title": "Spot"
+            },
+            "description": "Id of the spot (see `GET /api/spots`). Default: the spot where the station is (SPOT_ID)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: there is no spot with that id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AirQualityOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution"
+          },
+          "ts": {
+            "type": "string",
+            "title": "Ts",
+            "description": "UTC hour of the reading. These data arrive hours late"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          },
+          "index": {
+            "type": "string",
+            "title": "Index",
+            "description": "The official label, in Spanish (Muy buena, Buena, Regular, Malo…)"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "good",
+              "fair",
+              "poor",
+              "unknown"
+            ],
+            "title": "Level",
+            "description": "`index` as the walk-conditions scale (docs/conditions.md); `unknown` for a label not seen before"
+          },
+          "station": {
+            "$ref": "#/components/schemas/AirStation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "attribution",
+          "ts",
+          "stale",
+          "index",
+          "level",
+          "station"
+        ],
+        "title": "AirQualityOut"
+      },
+      "AirStation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "distance_km": {
+            "type": "number",
+            "title": "Distance Km",
+            "description": "From the spot to the official station"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "distance_km"
+        ],
+        "title": "AirStation"
+      },
       "BestScore": {
         "properties": {
           "nickname": {
@@ -834,6 +972,36 @@
           "status"
         ],
         "title": "Check"
+      },
+      "Comparison": {
+        "properties": {
+          "temperature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "humidity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "temperature",
+          "humidity"
+        ],
+        "title": "Comparison"
       },
       "ConditionReason": {
         "properties": {
@@ -1099,6 +1267,189 @@
         ],
         "title": "ErrorResponse",
         "description": "Schema of every error, shown in the OpenAPI docs."
+      },
+      "ExternalOut": {
+        "properties": {
+          "spot": {
+            "$ref": "#/components/schemas/SpotRef"
+          },
+          "forecast": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when Open-Meteo cannot be reached or has no recent values"
+          },
+          "air_quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AirQualityOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the official service cannot be reached or no station near the spot has a recent index"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Comparison"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Station against forecast. Only for the spot where the station is, and only with fresh real readings and a fresh forecast; otherwise null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spot",
+          "forecast",
+          "air_quality",
+          "comparison"
+        ],
+        "title": "ExternalOut",
+        "examples": [
+          {
+            "air_quality": {
+              "attribution": "Air quality: Open Data Euskadi",
+              "index": "Muy buena",
+              "level": "good",
+              "source": "Open Data Euskadi",
+              "stale": false,
+              "station": {
+                "distance_km": 0.56,
+                "id": "60",
+                "name": "Mazarredo"
+              },
+              "ts": "2026-12-10T06:00:00.000Z"
+            },
+            "comparison": {
+              "humidity": {
+                "difference": -2.0,
+                "forecast": 70.0,
+                "station": 68.0,
+                "unit": "%"
+              },
+              "temperature": {
+                "difference": 0.7,
+                "forecast": 13.4,
+                "station": 14.1,
+                "unit": "°C"
+              }
+            },
+            "forecast": {
+              "attribution": "Weather data by Open-Meteo.com",
+              "humidity": 70.0,
+              "source": "Open-Meteo",
+              "stale": false,
+              "temperature": 13.4,
+              "ts": "2026-12-10T11:30:00.000Z",
+              "uv_index": 1.25,
+              "uv_level": "low"
+            },
+            "spot": {
+              "id": "dona-casilda",
+              "name": "Parque de Doña Casilda de Iturrizar"
+            }
+          }
+        ]
+      },
+      "ForecastOut": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Name of the service"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution",
+            "description": "Text the licence asks to show next to the data"
+          },
+          "ts": {
+            "type": "string",
+            "title": "Ts",
+            "description": "UTC time of the modelled values. It is a forecast model, not a measurement"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "True when the service could not be asked again and this is an older answer"
+          },
+          "temperature": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temperature",
+            "description": "°C"
+          },
+          "humidity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Humidity",
+            "description": "% relative humidity"
+          },
+          "uv_index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uv Index"
+          },
+          "uv_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high",
+                  "very_high",
+                  "extreme"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uv Level",
+            "description": "WHO scale of `uv_index`"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "attribution",
+          "ts",
+          "stale",
+          "temperature",
+          "humidity",
+          "uv_index",
+          "uv_level"
+        ],
+        "title": "ForecastOut"
       },
       "GameMisjudgement": {
         "properties": {
@@ -2119,6 +2470,24 @@
           }
         ]
       },
+      "SpotRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SpotRef"
+      },
       "Summary": {
         "properties": {
           "total": {
@@ -2149,6 +2518,37 @@
           "rounds"
         ],
         "title": "Summary"
+      },
+      "ValueComparison": {
+        "properties": {
+          "station": {
+            "type": "number",
+            "title": "Station",
+            "description": "What the station's sensor says"
+          },
+          "forecast": {
+            "type": "number",
+            "title": "Forecast",
+            "description": "What the forecast model says"
+          },
+          "difference": {
+            "type": "number",
+            "title": "Difference",
+            "description": "`station` minus `forecast`"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station",
+          "forecast",
+          "difference",
+          "unit"
+        ],
+        "title": "ValueComparison"
       },
       "app__routers__game__SpotOut": {
         "properties": {
@@ -2240,6 +2640,10 @@
     {
       "name": "spots",
       "description": "Play spots for the map: position, walk conditions and best score"
+    },
+    {
+      "name": "external",
+      "description": "Third-party data: official forecast and air quality of a spot. Never needed by the game; `null` when a source is not available"
     }
   ]
 }

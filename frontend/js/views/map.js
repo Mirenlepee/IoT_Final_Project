@@ -11,6 +11,7 @@ import { h, icon } from '../dom.js';
 import { LEVEL_NAMES, SPOT_LEVELS } from '../copy.js';
 import { formatDate, formatNumber } from '../format.js';
 import { loadLeaflet } from '../leaflet-loader.js';
+import { outsideBlock } from './outside.js';
 import { actionBar, errorBanner, screen } from './parts.js';
 
 const LEVEL_ICON = { good: 'check', fair: 'dash', poor: 'cross', unknown: 'dash' };
@@ -51,11 +52,13 @@ function pin(spot) {
   return h('div', { class: `pin pin--${level}` }, icon(LEVEL_ICON[level]), SPOT_LEVELS[level].short);
 }
 
-function spotCard(spot, { onShow, mapReady }) {
+function spotCard(spot, { onShow, mapReady, outside }) {
   return h('li', { class: spot.current ? 'spot spot--current' : 'spot' },
     h('h2', { class: 'subtitle' }, spot.name),
     spot.current && h('p', { class: 'spot__station' }, 'The station is here'),
     spotFacts(spot),
+    // Official forecast and air quality, only for the spot with the station (#37).
+    spot.current && outside && outsideBlock(outside),
     mapReady && h('button', {
       type: 'button', class: 'btn btn--quiet btn--small', onClick: () => onShow(spot),
     }, 'Show on map', h('span', { class: 'visually-hidden' }, ` ${spot.name}`)));
@@ -124,6 +127,7 @@ const stationFirst = (spots) => [...spots.filter((s) => s.current), ...spots.fil
 
 /**
  * @param actions.loadSpots()  GET /api/spots
+ * @param actions.loadExternal(spot)  GET /api/external, optional extra for the station's spot
  * @param actions.back()
  */
 export function mapView(_props, actions) {
@@ -148,7 +152,10 @@ export function mapView(_props, actions) {
     const container = h('div', {
       class: 'map', role: 'region', 'aria-label': 'Map of the play spots, the list follows below it',
     });
-    const list = h('ul', { class: 'spots' }, ordered.map((spot) => spotCard(spot, { mapReady: false })));
+    // One request, whichever way the list is drawn. The cards only show it if it arrives.
+    const station = ordered.find((spot) => spot.current);
+    const outside = station ? actions.loadExternal(station.id) : null;
+    const list = h('ul', { class: 'spots' }, ordered.map((spot) => spotCard(spot, { mapReady: false, outside })));
     results.replaceChildren(
       ...[
         !readingsAvailable && h('p', { class: 'lead' }, 'Live conditions are not available right now.'),
@@ -158,7 +165,7 @@ export function mapView(_props, actions) {
     status.textContent = `${ordered.length} play spots. The list is below the map.`;
     try {
       const openSpot = await drawMap(container, ordered, mapNote);
-      list.replaceChildren(...ordered.map((spot) => spotCard(spot, { onShow: openSpot, mapReady: true })));
+      list.replaceChildren(...ordered.map((spot) => spotCard(spot, { onShow: openSpot, mapReady: true, outside })));
     } catch (error) {
       container.replaceWith(errorBanner(error));
       mapNote.remove();

@@ -171,7 +171,6 @@ Search the code for `DEPENDENCY(#` to find each hook point.
 
 | Issue | What is missing | Hook point |
 |-------|-----------------|------------|
-| **#37** External data | `/api/conditions` does not use air quality or UV yet | `app/routers/readings.py` → `conditions()` |
 | **#40** systemd | Starting the API at boot on the Pi | A unit running the uvicorn command above |
 
 ## Game logic

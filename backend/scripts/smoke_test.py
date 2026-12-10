@@ -102,6 +102,14 @@ def run(api: Api, expect_real: bool) -> list[tuple[str, bool, str]]:
         assert status == 200 and body["level"] in ("good", "fair", "poor"), body.get("level")
         return body["level"]
 
+    @check("external: the official forecast and air quality answer (empty without internet is fine)")
+    def _():
+        status, body = api.call("GET", "/api/external")
+        assert status == 200, f"HTTP {status}"
+        assert {"spot", "forecast", "air_quality", "comparison"} <= set(body), "unexpected shape"
+        shown = [name for name in ("forecast", "air_quality", "comparison") if body[name]]
+        return ", ".join(shown) if shown else "no data (the Pi has no internet, or the services are slow)"
+
     @check("game: a whole session is played with a fresh measurement per round")
     def _():
         status, session = api.call("POST", "/api/sessions", {"nickname": NICKNAME, "difficulty": "normal"})

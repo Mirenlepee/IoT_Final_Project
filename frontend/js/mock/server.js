@@ -379,6 +379,32 @@ function spots() {
   };
 }
 
+// What /api/external answers for the station's spot (#37): invented numbers in the shape
+// of docs/api-contract.md. `?external=off` is what the real API says with no internet.
+function external() {
+  const mode = config.mock.external;
+  const spot = { id: SPOT.id, name: SPOT.name };
+  if (mode === 'off') return { spot, forecast: null, air_quality: null, comparison: null };
+  const stale = mode === 'stale';
+  return {
+    spot,
+    forecast: {
+      source: 'Open-Meteo', attribution: 'Weather data by Open-Meteo.com',
+      ts: iso(Date.now() - 10 * 60_000), stale,
+      temperature: 13.4, humidity: 70, uv_index: 1.25, uv_level: 'low',
+    },
+    air_quality: {
+      source: 'Open Data Euskadi', attribution: 'Air quality: Open Data Euskadi',
+      ts: iso(Date.now() - 5 * 3_600_000), stale, index: 'Muy buena', level: 'good',
+      station: { id: '60', name: 'Mazarredo', distance_km: 0.56 },
+    },
+    comparison: stale ? null : {
+      temperature: { station: 14.1, forecast: 13.4, difference: 0.7, unit: '°C' },
+      humidity: { station: 68, forecast: 70, difference: -2, unit: '%' },
+    },
+  };
+}
+
 const ROUTES = [
   ['POST', /^\/sessions$/, 'start', postSession],
   ['GET', /^\/sessions\/([^/]+)$/, 'session', getSession],
@@ -387,6 +413,7 @@ const ROUTES = [
   ['GET', /^\/players\/([^/]+)\/history$/, 'history', history],
   ['GET', /^\/conditions$/, 'conditions', conditions],
   ['GET', /^\/spots$/, 'spots', spots],
+  ['GET', /^\/external$/, 'external', external],
 ];
 
 // ------------------------------------------------------------------ transport

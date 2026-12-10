@@ -28,8 +28,9 @@ on purpose:
 | Add to the URL | Effect |
 |----------------|--------|
 | `&latency=1500` | Slow network: shows the loading states |
-| `&fail=guess` | The first guess fails (`start`, `guess`, `session`, `conditions`, `leaderboard`, `history`, `spots` or `network`) so the error and the retry can be seen. `&failures=3` fails the first three calls |
+| `&fail=guess` | The first guess fails (`start`, `guess`, `session`, `conditions`, `leaderboard`, `history`, `spots`, `external` or `network`) so the error and the retry can be seen. `&failures=3` fails the first three calls |
 | `&void=2` | Round 2 is void: the station could not measure |
+| `&external=off` | No official forecast or air quality, like the real API with no internet: the *Outside right now* block of the map is not shown. `&external=stale` shows it marked as older data |
 | `&conditions=poor` | Verdict returned by `/api/conditions`, and shown for the station's spot on the map (`good`, `fair`, `poor`, `unknown`) |
 
 Reloading the page in the middle of a game resumes it, like the real API does.
@@ -117,7 +118,15 @@ button on each spot. The station's spot comes first.
 
 - **Only a spot with a station has live data.** The verdicts are computed from the
   readings tagged with each spot, so the others say *No data* instead of
-  guessing. (Air quality and weather for the other parks would come from #37.)
+  guessing.
+- **Outside right now (#37).** The card of the station's spot also shows what official
+  sources say: the Open-Meteo forecast next to the station's own reading ("Station
+  14.1 °C, forecast 13.4 °C"), the UV index, and the air-quality index of the nearest
+  official station, each with its time and the attribution its licence asks for. It
+  comes from `GET /api/external`, which takes it from third-party services, so it
+  appears a moment after the card and is **not there at all** with no internet (the
+  block is hidden, nothing is reported as an error). The forecast is a model, and the
+  page says so. Try it with `?mock`, `?mock&external=off` and `?mock&external=stale`.
 - **Without internet** the map background does not load, which is the normal case
   on the station's own hotspot. The markers stay over a grey background, a note
   says why, and the list works as usual. If Leaflet itself cannot load, the list

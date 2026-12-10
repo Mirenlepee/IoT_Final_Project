@@ -801,6 +801,41 @@
   font-size: 1rem;
 }
 
+/* Official forecast and air quality next to the station's own readings (#37). */
+.outside {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 2px solid var(--mist);
+}
+
+/* Long values ("Station 14.1 °C, forecast 13.4 °C") must not squeeze the label on a 320 px phone. */
+.outside .row {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.outside__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.outside__air {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+
+.outside__detail {
+  display: block;
+  color: var(--stone);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
 .spot-popup {
   display: flex;
   flex-direction: column;

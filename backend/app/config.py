@@ -65,6 +65,12 @@ class Settings(BaseSettings):
     mqtt_username: str | None = None
     mqtt_password: str | None = None
 
+    # Third-party data (#37): Open-Meteo forecast and Open Data Euskadi air quality, no
+    # API key needed. 0 turns it off (the UI then hides those blocks). A slow source is
+    # given up after this many seconds; the game never waits for it.
+    external_data: bool = True
+    external_timeout_s: float = 5.0
+
     # The web UI (#28) is served by the API at "/". Empty disables it.
     frontend_dir: str = str(REPO_ROOT / "frontend")
 

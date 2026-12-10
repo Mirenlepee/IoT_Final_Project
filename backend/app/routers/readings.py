@@ -232,8 +232,9 @@ def conditions(
     station = _station(request, station)
     values, readings = _latest(request, station)
     fresh = {s: (r.value if r and not r.stale else None) for s, r in readings.items()}
-    # DEPENDENCY(#37): pass air_quality= and uv_index= from the external data
-    # (docs/external-data.md) once the backend fetches and caches them.
+    # Only the station's sensors, on purpose (decided in #37, docs/conditions.md): the verdict on
+    # the phone, on the map and on the LED must be the same. The official air quality and UV are
+    # shown next to it by GET /api/external. classify() accepts air_quality= and uv_index=.
     verdict = classify(fresh).to_dict()
     newest = max((v.ts for v in values.values()), default=None)
     return Conditions(**verdict, ts=to_iso(newest) if newest else None, readings=readings)

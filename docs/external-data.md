@@ -142,6 +142,43 @@ the map, but not a list of spots.
 - **Show the source and time** of every external value, and the attributions
   required by each licence.
 
+## In the product (#37)
+
+Implemented in [`backend/app/external_data.py`](../backend/app/external_data.py) and
+served by `GET /api/external` ([contract](api-contract.md#get-apiexternal--official-forecast-and-air-quality-37)).
+The web UI shows it on the station's card of the map, under *Outside right now*.
+
+| Rule above | What the code does |
+|------------|--------------------|
+| Backend only | The API calls the services; the phone never does. |
+| Cache | Forecast 15 min, air quality 30 min, the list of stations 24 h. Points less than about 100 m apart share a fetch. |
+| Never block the game | A request waits at most 4 s for a service (`wait_s`); each call has a 5 s timeout (`EXTERNAL_TIMEOUT_S`). If the service is slow the answer goes without it and the fetch finishes in the background, so the next request has it. At start-up the API already fetches the station's spot, so the first phone finds it cached. After a failure the service is left alone for 60 s. |
+| Offline | The last good value is still shown, marked `stale`, for 3 h (forecast) or 6 h (air quality). After that, or if there never was one, the block is `null` and the UI hides it. The endpoint always answers 200. |
+| Show source and time | Every block carries `source`, `attribution` and `ts`. The UI prints them, and says the forecast is a model. |
+
+Things the real services taught us while integrating (10 December 2026):
+
+- Open-Meteo is asked with `timezone=GMT`, so its times are UTC like everything else.
+- The air-quality data arrive **about five hours late** (the newest real hour was 06:00 UTC
+  at 11:40 UTC), more than the two or three hours of the spike. A reading up to 12 h old
+  is still shown, with its time.
+- The nearest station can be a mobile unit with no data, so the code tries the three
+  nearest within 15 km and takes the first with a recent index.
+- The *comparison* with the station's sensors is only made for the spot where the station
+  is, with fresh readings that are not simulated and a forecast that is not stale.
+
+**Decision (the open point with #21):** the UV index and the air quality are **not** passed
+to the walk verdict. `/api/conditions`, the map and the LED are computed from the
+station's sensors only, so the three always agree; the official data are shown next to
+the verdict. `classify()` already accepts both if the team decides otherwise.
+
+**Not done:** Euskalmet (needs an API key that was never obtained), so Open-Meteo stays
+the weather source.
+
+Configuration: `EXTERNAL_DATA=0` turns it all off, `EXTERNAL_TIMEOUT_S` sets the
+timeout. No key is needed. The tests never reach the internet (`httpx.MockTransport`, and
+`EXTERNAL_DATA=0` for every other test).
+
 ## How to run the example
 
 From the repository root, with Python 3.11 or newer and no dependencies:
@@ -154,7 +191,7 @@ python backend/scripts/external_data_spike.py --save-samples docs/samples/extern
 
 ## Next steps
 
-- [ ] Request the Euskalmet API key (owner: to be agreed in the team).
-- [ ] Choose the real spots from the OSM list and add them as seed data (#24).
-- [ ] Integrate air quality and Open-Meteo in the backend and the UI (#37).
-- [ ] Agree with #21 whether air quality affects the walk conditions.
+- [ ] Request the Euskalmet API key (owner: to be agreed in the team). Not done: Open-Meteo covers the need.
+- [x] Choose the real spots from the OSM list and add them as seed data (#24).
+- [x] Integrate air quality and Open-Meteo in the backend and the UI (#37).
+- [x] Agree with #21 whether air quality affects the walk conditions: it does not (see above).
