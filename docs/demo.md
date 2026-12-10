@@ -122,7 +122,7 @@ where it lives. Add the questions the rehearsal reveals.
 | What does the CI do? | Lint with ruff, the backend tests and the station tests on every pull request | [`ci.yml`](../.github/workflows/ci.yml) |
 | How do you keep secrets out of the repository? | `.env` is ignored, `.env.example` has placeholders, and the whole history was scanned with gitleaks (clean). The development defaults are public and must be changed | [CONTRIBUTING](../CONTRIBUTING.md) |
 | What did you cut, and why? | Battery and the outdoor test (no battery), notifications and edge AI (*Could*). It was decided with the backlog priorities on 3 December | [backlog](product-backlog.md#cut-on-3-december) |
-| What is still missing? | The third-party weather and air-quality data is not in the product (#37), and the LCD was not built. See the [release notes](release-notes-v1.0.md) | |
+| What is still missing? | The LCD was not built, and the official forecast and air quality are shown next to the verdict but do not change it. See the [release notes](release-notes-v1.0.md) | |
 | What would you do differently? | Test on the real hardware from sprint 1, and review each other's pull requests | |
 | How did you split the work? | By area, with the board and one milestone per sprint; contracts first (MQTT topics, JSON, API) so that four people worked at once | [wiki](https://github.com/Mirenlepee/IoT_Final_Project/wiki/Team-and-contributions) |
 

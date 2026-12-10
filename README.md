@@ -65,10 +65,14 @@ game from the Pi itself: players only need a phone and a browser.
   verified on the Pi.
 - A **simulated mode** for every sensor, so the whole system runs on a laptop.
 
-**Not in v1.0** (cut or still open, see the [backlog](docs/product-backlog.md#cut-on-3-december)):
+- **Official data next to the station's** (#37): the map shows, for the station's spot,
+  the Open-Meteo forecast against what the sensors say, the UV index and the air-quality
+  index of the nearest official station (`GET /api/external`). It needs internet on the
+  Pi, and without it the block is simply not shown: the game never depends on it.
+
+**Not in v1.0** (cut, see the [backlog](docs/product-backlog.md#cut-on-3-december)):
 battery power and the outdoor field test, Telegram/ntfy notifications, edge-AI
-anomaly detection and the LCD display, and — still open when this was written —
-the third-party weather and air-quality data in the product (#37).
+anomaly detection and the LCD display.
 
 ## How it works
 
@@ -392,6 +396,7 @@ and the UI is [`docs/api-contract.md`](docs/api-contract.md).
 | `GET /api/players/{nickname}/history` | A player's games and records |
 | `GET /api/spots` | Play spots with their conditions and best score (the map) |
 | `GET /api/reports/daily` | Per-spot daily statistics |
+| `GET /api/external` | Official forecast and air quality of a spot, and the comparison with the station (`null` blocks without internet) |
 
 ## Third-party tools and data
 
@@ -407,12 +412,17 @@ and the UI is [`docs/api-contract.md`](docs/api-contract.md).
 | [gpiozero](https://gpiozero.readthedocs.io/), [lgpio](https://abyz.me.uk/lg/), [smbus2](https://github.com/kplindegaard/smbus2), [Adafruit Blinka and DHT](https://github.com/adafruit/Adafruit_Blinka) | Sensors and actuators on the Pi 5 | MIT / BSD / Unlicense |
 | [Leaflet](https://leafletjs.com/) 1.9.4 (vendored in [`frontend/vendor/leaflet/`](frontend/vendor/leaflet/)) | The map | BSD-2-Clause |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Map background, and the list of parks the spots come from | ODbL — © OpenStreetMap contributors |
+| [Open-Meteo](https://open-meteo.com/) | Forecast (temperature, humidity, UV index) next to the station's readings. No key | CC BY 4.0 — Weather data by Open-Meteo.com |
+| [Open Data Euskadi](https://opendata.euskadi.eus/api-air-quality/) | Official air-quality index of the nearest station. No key | Open Data Euskadi terms, reuse with attribution |
+| [httpx](https://www.python-httpx.org/) | The API's calls to those two services | BSD-3 |
 | [ruff](https://docs.astral.sh/ruff/), [pytest](https://pytest.org/), GitHub Actions | Lint, tests and CI | MIT |
 
 External data sources the project chose and documented, with how to call them,
 are in [`docs/external-data.md`](docs/external-data.md): Open Data Euskadi (air
-quality), Open-Meteo (forecast) and OpenStreetMap. Only OpenStreetMap is used in
-the product so far, for the spots and the map background.
+quality), Open-Meteo (forecast) and OpenStreetMap, all used by the product. The
+API calls the first two (cached, with a short timeout) and the phone never does;
+`EXTERNAL_DATA=0` in `.env` turns them off. Euskalmet, which needs a key, was not
+integrated.
 
 ## Checks
 

@@ -136,6 +136,7 @@ const actions = {
   loadLeaderboard: (query) => api.getLeaderboard(query),
   loadHistory: (nickname) => api.getHistory(nickname),
   loadSpots: () => api.getSpots(),
+  loadExternal: (spot) => api.getExternal(spot),
 };
 
 async function boot() {

@@ -129,5 +129,9 @@ LED and the buzzer show how the round went, and then the conditions again
 
 - Review the thresholds with the real readings of the first outdoor sessions
   (the light sensor inside the enclosure may read lower than in open air, #7, #31).
-- Decide in #37 whether the UV and air-quality inputs are always passed when
-  the external data is available.
+- **Decided in #37: the UV and air-quality inputs are not passed to `classify()` in the
+  product.** `/api/conditions`, the map and the LED rules judge the station's sensors only, so the
+  verdict on the phone, on the map and on the LED is always the same. The official data
+  are shown next to it (`GET /api/external`). `classify()` already accepts both, so
+  changing this is one call in `app/routers/readings.py` plus the same rule in the
+  station's actuator rules.

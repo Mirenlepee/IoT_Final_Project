@@ -12,6 +12,9 @@
 //   /?mock&conditions=poor              verdict returned by /api/conditions, and
 //                                       shown for the station's spot on the map
 //                                       (good | fair | poor | unknown)
+//   /?mock&external=off                 no forecast and no air quality, as with no
+//                                       internet (the "Outside right now" block is
+//                                       not shown); `stale` shows older data
 //
 // `globalThis` and optional chaining keep this module importable outside a
 // browser, which is how the mock is checked against the game logic.
@@ -40,5 +43,6 @@ export const config = {
     failures: numberParam('failures', 1),
     voidRound: numberParam('void', 0),
     conditions: params.get('conditions') ?? 'good',
+    external: params.get('external') ?? 'on',
   },
 };

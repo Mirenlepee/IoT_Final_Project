@@ -36,7 +36,7 @@ python backend/scripts/smoke_test.py                                        # 10
 
 [`smoke_test.py`](../backend/scripts/smoke_test.py) plays like a phone does, over HTTP:
 health, fresh readings in all four sensors, history in InfluxDB, the verdict, a whole
-game with a fresh measurement per round, leaderboard, "My games", the map's spots and
+game with a fresh measurement per round, the official forecast and air quality (they may be empty without internet), leaderboard, "My games", the map's spots and
 the daily report. It exits with 1 if anything fails, and `--expect-real` also fails if
 the station publishes simulated values. **Run it on the Pi before the demo.**
 
@@ -64,6 +64,8 @@ Legend: ✅ passed · ❌ failed (see the [bug list](#4-bugs-and-risks)) · ☐ 
 | 11b | **Game feedback:** play a round on the phone and watch the station | For 3 s after each guess: a Nature Whisperer blinks fast and beeps three times, a hit stays on and beeps once, a miss blinks slowly and is silent; then the LED shows the conditions again | ✅ (simulated outputs, real broker) | ☐ | | |
 | 12 | Map of spots | Five spots, the station's one says "The station is here" with a verdict, the others "No data right now" | ✅ | ☐ | ☐ | ☐ |
 | 13 | Map without internet (phone on the Pi's hotspot) | Markers and list still work, a note says the background is not loading | ✅ (offline in the browser) | ☐ | ☐ | ☐ |
+| 14 | **Outside right now:** open the map with the Pi on a network with internet | The station's card shows the forecast next to the station's own temperature and humidity, the UV index and the air quality with its station and time, and the sources (Open-Meteo, Open Data Euskadi) | ✅ (real services, simulated station: forecast and air quality, no comparison) | ☐ | ☐ | ☐ |
+| 14b | The same with no internet (`EXTERNAL_DATA=1`, cable out) | The block is not shown, no error anywhere, and a game still plays | ✅ (every request refused: `/api/external` answers 200 with nothing in 25 ms) | ☐ | ☐ | ☐ |
 
 ### Failures: does it degrade, or does it break?
 
@@ -99,6 +101,7 @@ audit (axe, Lighthouse 100, keyboard, 320 px, 44 px targets) is in the
 | R3 | Real **iOS Safari** has not been tried (only Chrome with an emulated iPhone) | Medium | — | Open, needs a phone |
 | R4 | Pi health panels (CPU temperature, memory) cannot be verified off the Pi | Low | — | Open, needs the Pi |
 | R5 | The three game feedback patterns (fast blink and three beeps, steady and one beep, slow blink) have not been seen on the real LED and buzzer. Whether the buzzer is active or passive is still an open point of [hardware](hardware.md), and `beep_thrice` is 0.1 s on and 0.1 s off | Medium | `station/rules/feedback.py` (#35) | Open, needs the Pi: play a round of each kind |
+| R6 | The forecast and the air quality were only tried from a laptop with internet. On the Pi they need an uplink: the station's own hotspot has none, so the block is simply missing there (by design). Whether the Pi reaches the services from the campus network, and how long a failing DNS takes there, is not known | Low | `backend/app/external_data.py` (#37) | Open, needs the Pi on the demo network. `smoke_test.py` prints which blocks answered |
 
 Blocking bugs known today: **none that is certain to block**, but R1 and R5 can become
 blocking and must be settled before the freeze.

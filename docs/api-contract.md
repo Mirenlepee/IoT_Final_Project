@@ -345,6 +345,46 @@ screen reader).
 - `readings_available` is `false` when InfluxDB could not be queried. The spots
   and the scores still come back, with every verdict `unknown`.
 
+### `GET /api/external` — official forecast and air quality (#37)
+
+What third-party services say about a spot, to show next to what the station measures.
+Query: `spot` (a spot id, default the station's spot). It **always answers 200** (404 only
+for an unknown spot): a service that is down, slow, or has nothing recent gives `null`, and
+the UI hides that block. The game never needs this endpoint.
+
+```json
+{
+  "spot": { "id": "dona-casilda", "name": "Parque de Doña Casilda de Iturrizar" },
+  "forecast": {
+    "source": "Open-Meteo", "attribution": "Weather data by Open-Meteo.com",
+    "ts": "2026-12-10T11:30:00.000Z", "stale": false,
+    "temperature": 13.4, "humidity": 70.0, "uv_index": 1.25, "uv_level": "low"
+  },
+  "air_quality": {
+    "source": "Open Data Euskadi", "attribution": "Air quality: Open Data Euskadi",
+    "ts": "2026-12-10T06:00:00.000Z", "stale": false, "index": "Muy buena", "level": "good",
+    "station": { "id": "60", "name": "Mazarredo", "distance_km": 0.56 }
+  },
+  "comparison": {
+    "temperature": { "station": 14.1, "forecast": 13.4, "difference": 0.7, "unit": "°C" },
+    "humidity": { "station": 68.0, "forecast": 70.0, "difference": -2.0, "unit": "%" }
+  }
+}
+```
+
+- `forecast` is a **model**, not a measurement; `ts` is the time of its values (UTC).
+  `uv_level` is the WHO scale: `low`, `moderate`, `high`, `very_high`, `extreme`.
+- `air_quality.index` is the official label in Spanish, and `level` says it as the walk
+  scale (`good`, `fair`, `poor`, or `unknown` for a label never seen). Its `ts` is the
+  hour of the reading, which arrives hours late.
+- `stale: true` means the service could not be asked again and the value is an older one.
+- `comparison` is only for the station's own spot, and only when the forecast is not
+  stale and the station has fresh readings that are not simulated; it can hold only one
+  of the two quantities. It never makes the endpoint fail when InfluxDB is down: it is
+  `null`.
+- The verdict of `/api/conditions` does **not** use these data
+  ([why](external-data.md#in-the-product-37)).
+
 ## Cheating and its limits
 
 The game endpoints never expose the answer before the guess, but

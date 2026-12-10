@@ -76,5 +76,8 @@ export const getHistory = (nickname) =>
 /** GET /api/conditions → { level: 'good' | 'fair' | 'poor' | 'unknown', ts } */
 export const getConditions = () => request('GET', '/conditions');
 
+/** GET /api/external?spot= → { spot, forecast, air_quality, comparison }; each block may be null */
+export const getExternal = (spot) => request('GET', '/external', { query: { spot } });
+
 /** GET /api/spots → { readings_available, spots: [{ id, name, lat, lon, current, conditions, best_score }] } */
 export const getSpots = () => request('GET', '/spots');

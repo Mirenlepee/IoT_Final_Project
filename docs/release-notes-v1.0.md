@@ -16,6 +16,10 @@ first, then reveals the real measurement and scores the guess.
 - A walk verdict (good, fair or poor) with its reasons, shown after each round.
 - A map of the play spots with the conditions and best score of each. It works as a
   list without internet.
+- **Outside right now:** on the station's spot, the official forecast against what the
+  station measures, the UV index and the air quality of the nearest official station, each
+  with its time and source (Open-Meteo, Open Data Euskadi). It needs internet on the Pi
+  and is simply not shown without it.
 - Made for sunlight and one hand: large targets, nothing shown by colour alone,
   keyboard and screen reader support. Lighthouse accessibility: 100.
 
@@ -55,15 +59,19 @@ Not in this version:
   station needs a cable. It has been run indoors only.
 - **Notifications** (Telegram or ntfy) and **edge-AI anomaly detection.**
 - **The LCD display.**
-- **Third-party weather and air-quality data in the product** (#37). The sources are
-  chosen and documented in [`docs/external-data.md`](external-data.md), and the verdict
-  can use them, but today it is computed from the station's sensors only.
+- **Official data in the walk verdict.** The forecast and the air quality are shown next
+  to the verdict (see above) but do not change it: the verdict, the LED and the map are
+  computed from the station's sensors only, so everything on the Pi says the same.
 
 Things to know:
 
 - The real temperature sensor can be slow, and the station answers within 3 s. A slower
   answer makes the round count as "no reading" (no points, the streak is safe). Play
   one phone at a time in a demo, and run the smoke test first.
+- The forecast and air quality are fetched by the Pi, so they need an uplink (campus
+  Wi-Fi, cable, or a tethered phone), not the phones' connection. Without it the "Outside
+  right now" block is missing; set `EXTERNAL_DATA=0` to be sure of a quiet demo. The air
+  index arrives about five hours late: its time is shown.
 - The light sensor needs a calibration with a phone light meter to give exact lux.
 - Only a spot with a station has live conditions; the other spots on the map say
   "No data right now".
