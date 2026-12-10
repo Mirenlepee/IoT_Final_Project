@@ -34,7 +34,7 @@ first, then reveals the real measurement and scores the guess.
 
 **For developers**
 - REST API documented in Swagger (`/docs`) and in [`docs/api-contract.md`](api-contract.md).
-- 408 automatic tests, lint and the same checks on every pull request.
+- 453 automatic tests (323 backend, 130 station), lint and the same checks on every pull request.
 - A smoke test that plays a whole game against a running system
   (`backend/scripts/smoke_test.py`).
 - The whole system runs on a laptop with simulated sensors.
