@@ -68,6 +68,13 @@ class ErrorResponse(BaseModel):
     error: ErrorBody
 
 
+# Error responses that several endpoints share, for `responses=` in the OpenAPI document.
+READINGS_UNAVAILABLE = {
+    503: {"model": ErrorResponse, "description": "`readings_unavailable`: the readings database "
+                                                 "(InfluxDB) cannot be reached. The game keeps working"},
+}
+
+
 def error_response(request: Request, status: int, message: str, code: str | None = None,
                    details: dict[str, Any] | None = None) -> JSONResponse:
     body = ErrorBody(

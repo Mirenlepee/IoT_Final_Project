@@ -1,11 +1,12 @@
 """Write the OpenAPI document of the API to a file, without starting a server.
 
     python -m app.export_openapi                      # prints it
-    python -m app.export_openapi ../docs/api/openapi.json
+    python -m app.export_openapi ../docs/openapi.json
 
-The same document is served live at /openapi.json and rendered at /docs.
-DEPENDENCY(#43): the API documentation issue decides where the committed copy
-lives and adds this command to CI (#29) so it never gets stale.
+The same document is served live at /openapi.json and rendered at /docs. The
+committed copy is ``docs/openapi.json`` (#43); ``tests/test_api.py`` fails when
+it differs from what the code generates, so it never gets stale. After changing
+an endpoint, run the second command from ``backend/`` and commit the result.
 """
 
 from __future__ import annotations

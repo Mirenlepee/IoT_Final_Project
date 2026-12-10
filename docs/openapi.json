@@ -1,0 +1,2245 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Nature Guess API",
+    "description": "\nREST API of **Geo-Adventure \"Nature Guess\"**: the game, the station readings\nand the walk conditions. Architecture: `docs/architecture.md`.\n\nEvery error has the same JSON shape (`ErrorResponse` below), with a stable\n`code` for the UI and the `request_id` that also appears in the server log and\nin the `X-Request-ID` response header.\n",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health of the API and its dependencies",
+        "description": "`ok` when everything answers. `degraded` when an optional dependency\n(InfluxDB, MQTT broker, station daemon) is down: the game still works, maybe\nwith void rounds. `down` (HTTP 503) when the game\ndatabase is not available.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The game database is not available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/readings/latest": {
+      "get": {
+        "tags": [
+          "readings"
+        ],
+        "summary": "Latest value of each sensor",
+        "description": "The newest value of each sensor within the last READINGS_LATEST_WINDOW_H hours.\n404 `not_found` when the station sent nothing in that window; 503\n`readings_unavailable` when InfluxDB is down.",
+        "operationId": "latest_api_readings_latest_get",
+        "parameters": [
+          {
+            "name": "station",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Station id (tag `device` in InfluxDB). Default: the API's STATION_ID",
+              "title": "Station"
+            },
+            "description": "Station id (tag `device` in InfluxDB). Default: the API's STATION_ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestReadings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the station sent nothing in the last READINGS_LATEST_WINDOW_H hours",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`readings_unavailable`: the readings database (InfluxDB) cannot be reached. The game keeps working",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/readings": {
+      "get": {
+        "tags": [
+          "readings"
+        ],
+        "summary": "History of the readings",
+        "description": "Points in `[from, to)`, oldest first. Times without a zone are UTC.\nThe range is at most 31 days; pages hold at most 1000 points and `next`\ngives the URL of the following page.",
+        "operationId": "history_api_readings_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Start (inclusive), ISO 8601. Default: 24 h before `to`",
+              "title": "From"
+            },
+            "description": "Start (inclusive), ISO 8601. Default: 24 h before `to`"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "End (exclusive), ISO 8601. Default: now",
+              "title": "To"
+            },
+            "description": "End (exclusive), ISO 8601. Default: now"
+          },
+          {
+            "name": "sensor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "temperature",
+                      "humidity",
+                      "light",
+                      "distance"
+                    ],
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Sensors to include (repeatable). Default: all",
+              "title": "Sensor"
+            },
+            "description": "Sensors to include (repeatable). Default: all"
+          },
+          {
+            "name": "every",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "1m",
+                    "5m",
+                    "10m",
+                    "30m",
+                    "1h",
+                    "6h",
+                    "1d"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Average over windows of this size",
+              "title": "Every"
+            },
+            "description": "Average over windows of this size"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Points per page",
+              "default": 500,
+              "title": "Limit"
+            },
+            "description": "Points per page"
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Cursor: only points after this time (use `next`)",
+              "title": "After"
+            },
+            "description": "Cursor: only points after this time (use `next`)"
+          },
+          {
+            "name": "station",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Station id (tag `device` in InfluxDB). Default: the API's STATION_ID",
+              "title": "Station"
+            },
+            "description": "Station id (tag `device` in InfluxDB). Default: the API's STATION_ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/History"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`validation_error`: `from` is not before `to`, the range is longer than 31 days, or a parameter is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`readings_unavailable`: the readings database (InfluxDB) cannot be reached. The game keeps working",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conditions": {
+      "get": {
+        "tags": [
+          "readings"
+        ],
+        "summary": "Walk conditions now",
+        "description": "Good / fair / poor verdict for a walk (docs/conditions.md) from the latest\nreadings. Stale values are not used: they are listed in `missing`.",
+        "operationId": "conditions_api_conditions_get",
+        "parameters": [
+          {
+            "name": "station",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Station id (tag `device` in InfluxDB). Default: the API's STATION_ID",
+              "title": "Station"
+            },
+            "description": "Station id (tag `device` in InfluxDB). Default: the API's STATION_ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conditions"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`readings_unavailable`: the readings database (InfluxDB) cannot be reached. The game keeps working",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions": {
+      "post": {
+        "tags": [
+          "game"
+        ],
+        "summary": "Start a session",
+        "description": "Creates the player if the nickname is new (case-insensitive, the first\nspelling is kept), picks the station's current spot, draws the question\norder and returns the Session with the first question.",
+        "operationId": "start_session_api_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}": {
+      "get": {
+        "tags": [
+          "game"
+        ],
+        "summary": "Current state of a session",
+        "description": "The Session, to resume after a page reload.",
+        "operationId": "get_session_api_sessions__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Id of the session, as returned by `POST /api/sessions`",
+              "title": "Session Id"
+            },
+            "description": "Id of the session, as returned by `POST /api/sessions`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "session_not_found"
+          },
+          "410": {
+            "description": "session_expired"
+          }
+        }
+      }
+    },
+    "/api/sessions/{session_id}/guesses": {
+      "post": {
+        "tags": [
+          "game"
+        ],
+        "summary": "Submit a guess",
+        "description": "Scores the guess against a fresh measurement and reveals the real value.",
+        "operationId": "submit_guess_api_sessions__session_id__guesses_post",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Id of the session, as returned by `POST /api/sessions`",
+              "title": "Session Id"
+            },
+            "description": "Id of the session, as returned by `POST /api/sessions`"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuessIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuessOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "session_not_found"
+          },
+          "409": {
+            "description": "session_finished or question_mismatch"
+          },
+          "410": {
+            "description": "session_expired"
+          },
+          "422": {
+            "description": "invalid_guess (nothing consumed) or validation_error"
+          }
+        }
+      }
+    },
+    "/api/leaderboard": {
+      "get": {
+        "tags": [
+          "game"
+        ],
+        "summary": "Leaderboard",
+        "description": "Best finished session of each player, by total, then Nature Whisperer\nrounds, then the earlier finish. At most 10 entries.",
+        "operationId": "leaderboard_api_leaderboard_get",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "spot"
+              ],
+              "type": "string",
+              "description": "`spot`: the station's current spot",
+              "default": "all",
+              "title": "Scope"
+            },
+            "description": "`spot`: the station's current spot"
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all_time",
+                "today"
+              ],
+              "type": "string",
+              "description": "`today`: Europe/Madrid day",
+              "default": "all_time",
+              "title": "Period"
+            },
+            "description": "`today`: Europe/Madrid day"
+          },
+          {
+            "name": "nickname",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{3,16}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Adds the player's entry in `me`",
+              "title": "Nickname"
+            },
+            "description": "Adds the player's entry in `me`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Leaderboard"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/players/{nickname}/history": {
+      "get": {
+        "tags": [
+          "game"
+        ],
+        "summary": "A player's history",
+        "description": "The latest sessions of a player, newest first, and the totals over all the\nfinished ones. A nickname that never played has an empty history.",
+        "operationId": "player_history_api_players__nickname__history_get",
+        "parameters": [
+          {
+            "name": "nickname",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{3,16}$",
+              "description": "Any capitalisation",
+              "title": "Nickname"
+            },
+            "description": "Any capitalisation"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/daily": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Daily report of a spot",
+        "description": "Summarize sensor readings and round accuracy for a spot and UTC day.\nAverages, medians and trends come from InfluxDB; the most misjudged quantities\ncome from the rounds played at that spot that day.",
+        "operationId": "daily_report_api_reports_daily_get",
+        "parameters": [
+          {
+            "name": "spot",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "description": "Id of the spot, e.g. `dona-casilda`",
+              "title": "Spot"
+            },
+            "description": "Id of the spot, e.g. `dona-casilda`"
+          },
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC day, `YYYY-MM-DD`. Default: today (UTC)",
+              "title": "Day"
+            },
+            "description": "UTC day, `YYYY-MM-DD`. Default: today (UTC)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`readings_unavailable`: the readings database (InfluxDB) cannot be reached. The game keeps working",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/spots": {
+      "get": {
+        "tags": [
+          "spots"
+        ],
+        "summary": "Play spots with conditions and best score",
+        "description": "Every spot, ordered by name. The map shows the verdict as a word and an\nicon, never only as a colour.",
+        "operationId": "list_spots_api_spots_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (common format)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BestScore": {
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nickname",
+          "total",
+          "difficulty"
+        ],
+        "title": "BestScore"
+      },
+      "Check": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "down",
+              "not_configured"
+            ],
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Check"
+      },
+      "ConditionReason": {
+        "properties": {
+          "factor": {
+            "type": "string",
+            "title": "Factor"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "factor",
+          "level",
+          "code",
+          "message",
+          "value"
+        ],
+        "title": "ConditionReason"
+      },
+      "Conditions": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "good",
+              "fair",
+              "poor",
+              "unknown"
+            ],
+            "title": "Level"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ConditionReason"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "description": "Factors without fresh data, ignored by the verdict"
+          },
+          "ts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts",
+            "description": "Time of the newest reading used"
+          },
+          "readings": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SensorValue"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Readings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "reasons",
+          "missing",
+          "ts",
+          "readings"
+        ],
+        "title": "Conditions",
+        "examples": [
+          {
+            "level": "fair",
+            "missing": [
+              "distance"
+            ],
+            "readings": {
+              "temperature": {
+                "stale": false,
+                "ts": "2026-11-17T09:15:00.000Z",
+                "unit": "°C",
+                "value": 9.5
+              }
+            },
+            "reasons": [
+              {
+                "code": "cold_fair",
+                "factor": "temperature",
+                "level": "fair",
+                "message": "It is cold",
+                "value": 9.5
+              }
+            ],
+            "ts": "2026-11-17T09:15:00.000Z"
+          }
+        ]
+      },
+      "DailyReport": {
+        "properties": {
+          "spot": {
+            "type": "string",
+            "title": "Spot"
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day",
+            "description": "The UTC day summarised"
+          },
+          "readings": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Readings",
+            "description": "Per sensor: `count`, `mean`, `median`, `min`, `max` and `trend_per_hour`. A sensor with no readings that day is left out. `trend_per_hour` is null while the readings cover less than 30 minutes"
+          },
+          "game": {
+            "items": {
+              "$ref": "#/components/schemas/GameMisjudgement"
+            },
+            "type": "array",
+            "title": "Game",
+            "description": "Quantities of the day's rounds, the most misjudged first. Void rounds do not count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "spot",
+          "day",
+          "readings",
+          "game"
+        ],
+        "title": "DailyReport",
+        "examples": [
+          {
+            "day": "2026-12-01",
+            "game": [
+              {
+                "count": 12,
+                "mean_misjudgement": 41.5,
+                "quantity": "light"
+              }
+            ],
+            "readings": {
+              "humidity": {
+                "count": 5760,
+                "max": 93.5,
+                "mean": 78.3,
+                "median": 79.0,
+                "min": 55.0
+              },
+              "temperature": {
+                "count": 5760,
+                "max": 17.9,
+                "mean": 12.4,
+                "median": 12.1,
+                "min": 8.2,
+                "trend_per_hour": 0.35
+              }
+            },
+            "spot": "dona-casilda"
+          }
+        ]
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "description": "Schema of every error, shown in the OpenAPI docs."
+      },
+      "GameMisjudgement": {
+        "properties": {
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "mean_misjudgement": {
+            "type": "number",
+            "title": "Mean Misjudgement"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity",
+          "mean_misjudgement",
+          "count"
+        ],
+        "title": "GameMisjudgement"
+      },
+      "GuessIn": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question",
+            "description": "The current question; a stale one gets 409 question_mismatch"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "value"
+        ],
+        "title": "GuessIn",
+        "examples": [
+          {
+            "question": "humidity",
+            "value": 64
+          }
+        ]
+      },
+      "GuessOut": {
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/RoundResultOut"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result",
+          "session"
+        ],
+        "title": "GuessOut",
+        "examples": [
+          {
+            "result": {
+              "actual": 65,
+              "base_score": 90,
+              "bonus": 20,
+              "guess": 64,
+              "hit": true,
+              "multiplier": 1.0,
+              "points": 110,
+              "question": "humidity",
+              "streak": 2,
+              "unit": "% RH",
+              "void": false,
+              "whisperer": true
+            },
+            "session": {
+              "difficulty": "normal",
+              "expires_at": "2026-12-01T10:17:11.000Z",
+              "hints": false,
+              "id": "5f0c1e0a",
+              "nickname": "Ane",
+              "question": {
+                "id": "light",
+                "max": 100000,
+                "min": 0,
+                "quantity": "light",
+                "step": 1,
+                "unit": "lux"
+              },
+              "round": 3,
+              "rounds_total": 4,
+              "spot": {
+                "id": "dona-casilda",
+                "name": "Parque de Doña Casilda"
+              },
+              "started_at": "2026-12-01T10:02:11.000Z",
+              "status": "in_progress",
+              "streak": 2,
+              "total": 160
+            }
+          }
+        ]
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded",
+              "down"
+            ],
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "checks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "type": "object",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "checks"
+        ],
+        "title": "Health",
+        "examples": [
+          {
+            "checks": {
+              "database": {
+                "detail": "schema version 1",
+                "status": "ok"
+              },
+              "influxdb": {
+                "status": "ok"
+              },
+              "mqtt": {
+                "detail": "127.0.0.1:1883",
+                "status": "ok"
+              },
+              "station": {
+                "detail": "no status received",
+                "status": "down"
+              }
+            },
+            "status": "degraded",
+            "version": "1.0.0"
+          }
+        ]
+      },
+      "History": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "title": "Station Id"
+          },
+          "from": {
+            "type": "string",
+            "title": "From"
+          },
+          "to": {
+            "type": "string",
+            "title": "To"
+          },
+          "every": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Every",
+            "description": "Aggregation window (mean), or null for raw points"
+          },
+          "units": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Units"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next",
+            "description": "URL of the next page, or null on the last page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "from",
+          "to",
+          "every",
+          "units",
+          "points",
+          "next"
+        ],
+        "title": "History",
+        "examples": [
+          {
+            "every": "10m",
+            "from": "2026-11-17T08:00:00.000Z",
+            "points": [
+              {
+                "ts": "2026-11-17T08:10:00.000Z",
+                "values": {
+                  "light": 3120.5,
+                  "temperature": 13.9
+                }
+              },
+              {
+                "ts": "2026-11-17T08:20:00.000Z",
+                "values": {
+                  "light": 4210.0,
+                  "temperature": 14.2
+                }
+              }
+            ],
+            "station_id": "station-01",
+            "to": "2026-11-17T09:00:00.000Z",
+            "units": {
+              "light": "lux",
+              "temperature": "°C"
+            }
+          }
+        ]
+      },
+      "HistoryPoint": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "title": "Ts"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "values"
+        ],
+        "title": "HistoryPoint"
+      },
+      "HistorySession": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "finished",
+              "in_progress",
+              "abandoned"
+            ],
+            "title": "Status"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          },
+          "spot": {
+            "$ref": "#/components/schemas/app__routers__game__SpotOut"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "null unless the session is finished, like the two below"
+          },
+          "whisperer_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whisperer Count"
+          },
+          "best_streak": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Streak"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "difficulty",
+          "spot",
+          "started_at",
+          "finished_at",
+          "total",
+          "whisperer_count",
+          "best_streak"
+        ],
+        "title": "HistorySession",
+        "description": "One session of a player's history. **No session id on purpose**: with the\nid of a game in progress anybody could answer its questions."
+      },
+      "LatestReadings": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "title": "Station Id"
+          },
+          "spot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spot Id",
+            "description": "Spot of the newest value"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated",
+            "description": "True if any value comes from the simulated mode"
+          },
+          "ts": {
+            "type": "string",
+            "title": "Ts",
+            "description": "Time of the newest value"
+          },
+          "readings": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SensorValue"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Readings",
+            "description": "One entry per sensor; null when it has no value in the window"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "spot_id",
+          "simulated",
+          "ts",
+          "readings"
+        ],
+        "title": "LatestReadings",
+        "examples": [
+          {
+            "readings": {
+              "humidity": {
+                "stale": false,
+                "ts": "2026-11-17T09:15:00.000Z",
+                "unit": "% RH",
+                "value": 81.0
+              },
+              "light": {
+                "stale": false,
+                "ts": "2026-11-17T09:15:00.000Z",
+                "unit": "lux",
+                "value": 5230.0
+              },
+              "temperature": {
+                "stale": false,
+                "ts": "2026-11-17T09:15:00.000Z",
+                "unit": "°C",
+                "value": 14.6
+              }
+            },
+            "simulated": false,
+            "spot_id": "dona-casilda",
+            "station_id": "station-01",
+            "ts": "2026-11-17T09:15:00.000Z"
+          }
+        ]
+      },
+      "Leaderboard": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "spot"
+            ],
+            "title": "Scope"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "all_time",
+              "today"
+            ],
+            "title": "Period"
+          },
+          "spot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/app__routers__game__SpotOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LeaderboardRow"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "me": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeaderboardRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "period",
+          "spot",
+          "entries",
+          "me"
+        ],
+        "title": "Leaderboard",
+        "examples": [
+          {
+            "entries": [
+              {
+                "best_streak": 5,
+                "difficulty": "hard",
+                "finished_at": "2026-12-01T10:09:40.000Z",
+                "nickname": "Ane",
+                "position": 1,
+                "total": 510,
+                "whisperer_count": 2
+              }
+            ],
+            "period": "all_time",
+            "scope": "all"
+          }
+        ]
+      },
+      "LeaderboardRow": {
+        "properties": {
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "whisperer_count": {
+            "type": "integer",
+            "title": "Whisperer Count"
+          },
+          "best_streak": {
+            "type": "integer",
+            "title": "Best Streak"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          },
+          "finished_at": {
+            "type": "string",
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "position",
+          "nickname",
+          "total",
+          "whisperer_count",
+          "best_streak",
+          "difficulty",
+          "finished_at"
+        ],
+        "title": "LeaderboardRow"
+      },
+      "PlayerHistory": {
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          },
+          "games_finished": {
+            "type": "integer",
+            "title": "Games Finished"
+          },
+          "best_total": {
+            "type": "integer",
+            "title": "Best Total"
+          },
+          "best_streak": {
+            "type": "integer",
+            "title": "Best Streak"
+          },
+          "whisperer_count": {
+            "type": "integer",
+            "title": "Whisperer Count"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/HistorySession"
+            },
+            "type": "array",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nickname",
+          "games_finished",
+          "best_total",
+          "best_streak",
+          "whisperer_count",
+          "sessions"
+        ],
+        "title": "PlayerHistory",
+        "examples": [
+          {
+            "best_streak": 5,
+            "best_total": 510,
+            "games_finished": 1,
+            "nickname": "Ane",
+            "sessions": [
+              {
+                "best_streak": 5,
+                "difficulty": "hard",
+                "finished_at": "2026-12-01T10:09:40.000Z",
+                "spot": {
+                  "id": "dona-casilda",
+                  "name": "Parque de Doña Casilda"
+                },
+                "started_at": "2026-12-01T10:02:11.000Z",
+                "status": "finished",
+                "total": 510,
+                "whisperer_count": 2
+              }
+            ],
+            "whisperer_count": 2
+          }
+        ]
+      },
+      "QuestionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "min": {
+            "type": "number",
+            "title": "Min"
+          },
+          "max": {
+            "type": "number",
+            "title": "Max"
+          },
+          "step": {
+            "type": "number",
+            "title": "Step"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "quantity",
+          "unit",
+          "min",
+          "max",
+          "step"
+        ],
+        "title": "QuestionOut"
+      },
+      "RoundResultOut": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "guess": {
+            "type": "number",
+            "title": "Guess"
+          },
+          "actual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual",
+            "description": "null when the station could not measure: the round is void"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "void": {
+            "type": "boolean",
+            "title": "Void"
+          },
+          "base_score": {
+            "type": "integer",
+            "title": "Base Score"
+          },
+          "hit": {
+            "type": "boolean",
+            "title": "Hit"
+          },
+          "whisperer": {
+            "type": "boolean",
+            "title": "Whisperer"
+          },
+          "streak": {
+            "type": "integer",
+            "title": "Streak"
+          },
+          "multiplier": {
+            "type": "number",
+            "title": "Multiplier"
+          },
+          "bonus": {
+            "type": "integer",
+            "title": "Bonus"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "guess",
+          "actual",
+          "unit",
+          "void",
+          "base_score",
+          "hit",
+          "whisperer",
+          "streak",
+          "multiplier",
+          "bonus",
+          "points"
+        ],
+        "title": "RoundResultOut"
+      },
+      "SensorValue": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "ts": {
+            "type": "string",
+            "title": "Ts",
+            "description": "UTC time of this value"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "True when the value is older than READINGS_STALE_AFTER_S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "unit",
+          "ts",
+          "stale"
+        ],
+        "title": "SensorValue"
+      },
+      "SessionIn": {
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{3,16}$",
+            "title": "Nickname",
+            "description": "3-16 letters, digits, _ or -. No personal data"
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "normal",
+              "hard"
+            ],
+            "title": "Difficulty"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nickname",
+          "difficulty"
+        ],
+        "title": "SessionIn",
+        "examples": [
+          {
+            "difficulty": "normal",
+            "nickname": "Ane"
+          }
+        ]
+      },
+      "SessionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "nickname": {
+            "type": "string",
+            "title": "Nickname"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          },
+          "spot": {
+            "$ref": "#/components/schemas/app__routers__game__SpotOut"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "finished"
+            ],
+            "title": "Status"
+          },
+          "hints": {
+            "type": "boolean",
+            "title": "Hints"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "expires_at": {
+            "type": "string",
+            "title": "Expires At"
+          },
+          "round": {
+            "type": "integer",
+            "title": "Round"
+          },
+          "rounds_total": {
+            "type": "integer",
+            "title": "Rounds Total"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "streak": {
+            "type": "integer",
+            "title": "Streak"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuestionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Summary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nickname",
+          "difficulty",
+          "spot",
+          "status",
+          "hints",
+          "started_at",
+          "expires_at",
+          "round",
+          "rounds_total",
+          "total",
+          "streak",
+          "question",
+          "summary"
+        ],
+        "title": "SessionOut",
+        "description": "The state of a session. Never contains the real value of `question`.",
+        "examples": [
+          {
+            "difficulty": "normal",
+            "expires_at": "2026-12-01T10:17:11.000Z",
+            "hints": false,
+            "id": "5f0c1e0a",
+            "nickname": "Ane",
+            "question": {
+              "id": "temperature",
+              "max": 50,
+              "min": -20,
+              "quantity": "temperature",
+              "step": 0.5,
+              "unit": "°C"
+            },
+            "round": 1,
+            "rounds_total": 4,
+            "spot": {
+              "id": "dona-casilda",
+              "name": "Parque de Doña Casilda"
+            },
+            "started_at": "2026-12-01T10:02:11.000Z",
+            "status": "in_progress",
+            "streak": 0,
+            "total": 0
+          }
+        ]
+      },
+      "SpotConditions": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "good",
+              "fair",
+              "poor",
+              "unknown"
+            ],
+            "title": "Level",
+            "description": "Walk verdict from the readings of this spot (docs/conditions.md); `unknown` when it has no recent reading"
+          },
+          "ts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts",
+            "description": "Time of the newest reading of this spot, or null if it has none"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated",
+            "description": "True when the verdict is based on simulated sensor values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "level",
+          "ts",
+          "simulated"
+        ],
+        "title": "SpotConditions"
+      },
+      "SpotList": {
+        "properties": {
+          "readings_available": {
+            "type": "boolean",
+            "title": "Readings Available",
+            "description": "False when InfluxDB could not be queried"
+          },
+          "spots": {
+            "items": {
+              "$ref": "#/components/schemas/app__routers__spots__SpotOut"
+            },
+            "type": "array",
+            "title": "Spots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "readings_available",
+          "spots"
+        ],
+        "title": "SpotList",
+        "examples": [
+          {
+            "readings_available": true,
+            "spots": [
+              {
+                "best_score": {
+                  "difficulty": "normal",
+                  "nickname": "Miren",
+                  "total": 498
+                },
+                "conditions": {
+                  "level": "good",
+                  "simulated": false,
+                  "ts": "2026-12-01T10:03:02.000Z"
+                },
+                "current": true,
+                "id": "dona-casilda",
+                "lat": 43.2657937,
+                "lon": -2.941587,
+                "name": "Parque de Doña Casilda de Iturrizar"
+              },
+              {
+                "conditions": {
+                  "level": "unknown",
+                  "simulated": false
+                },
+                "current": false,
+                "id": "europa",
+                "lat": 43.2538482,
+                "lon": -2.9047895,
+                "name": "Parque Europa"
+              }
+            ]
+          }
+        ]
+      },
+      "Summary": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "whisperer_count": {
+            "type": "integer",
+            "title": "Whisperer Count"
+          },
+          "best_streak": {
+            "type": "integer",
+            "title": "Best Streak"
+          },
+          "rounds": {
+            "items": {
+              "$ref": "#/components/schemas/RoundResultOut"
+            },
+            "type": "array",
+            "title": "Rounds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "whisperer_count",
+          "best_streak",
+          "rounds"
+        ],
+        "title": "Summary"
+      },
+      "app__routers__game__SpotOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "SpotOut"
+      },
+      "app__routers__spots__SpotOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "description": "True for the spot where the station is installed now (SPOT_ID)"
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/SpotConditions"
+          },
+          "best_score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BestScore"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Best finished game played here, or null if there is none"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "lat",
+          "lon",
+          "current",
+          "conditions",
+          "best_score"
+        ],
+        "title": "SpotOut"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "health",
+      "description": "Is the API up, and can it reach its dependencies?"
+    },
+    {
+      "name": "readings",
+      "description": "Station telemetry from InfluxDB and the walk conditions"
+    },
+    {
+      "name": "game",
+      "description": "Sessions, guesses and leaderboard (docs/api-contract.md). The real value of a question is only in the guess response"
+    },
+    {
+      "name": "reports",
+      "description": "Daily sensor summaries and game analytics by spot"
+    },
+    {
+      "name": "spots",
+      "description": "Play spots for the map: position, walk conditions and best score"
+    }
+  ]
+}

@@ -9,7 +9,7 @@ from typing import Literal
 import httpx
 from fastapi import APIRouter, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app import __version__
 from storage import GameRepository
@@ -25,6 +25,17 @@ class Check(BaseModel):
 
 
 class Health(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"examples": [{
+        "status": "degraded",
+        "version": "1.0.0",
+        "checks": {
+            "database": {"status": "ok", "detail": "schema version 1"},
+            "influxdb": {"status": "ok", "detail": None},
+            "mqtt": {"status": "ok", "detail": "127.0.0.1:1883"},
+            "station": {"status": "down", "detail": "no status received"},
+        },
+    }]})
+
     status: Literal["ok", "degraded", "down"]
     version: str
     checks: dict[str, Check]

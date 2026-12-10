@@ -39,6 +39,7 @@ from storage.repository import ABANDON_AFTER, LOCAL_TZ
 router = APIRouter(tags=["game"])
 
 NICKNAME_PATTERN = r"^[A-Za-z0-9_-]{3,16}$"
+SessionId = Annotated[str, Path(description="Id of the session, as returned by `POST /api/sessions`")]
 HISTORY_LIMIT = 20  # sessions listed in a player's history; the totals count them all
 
 
@@ -331,7 +332,7 @@ def start_session(body: SessionIn, request: Request) -> SessionOut:
 
 @router.get("/sessions/{session_id}", response_model=SessionOut, summary="Current state of a session",
             responses={404: {"description": "session_not_found"}, 410: {"description": "session_expired"}})
-def get_session(session_id: str, request: Request) -> SessionOut:
+def get_session(session_id: SessionId, request: Request) -> SessionOut:
     """The Session, to resume after a page reload."""
     repo = _repo(request)
     session = _load(request, session_id)
@@ -343,7 +344,7 @@ def get_session(session_id: str, request: Request) -> SessionOut:
                         409: {"description": "session_finished or question_mismatch"},
                         410: {"description": "session_expired"},
                         422: {"description": "invalid_guess (nothing consumed) or validation_error"}})
-def submit_guess(session_id: str, body: GuessIn, request: Request) -> GuessOut:
+def submit_guess(session_id: SessionId, body: GuessIn, request: Request) -> GuessOut:
     """Scores the guess against a fresh measurement and reveals the real value."""
     with _session_turn(session_id):
         return _score_guess(session_id, body, request)
