@@ -13,6 +13,7 @@ page on each topic, with links back to these documents.
 | [game-design.md](game-design.md) | Game rules, scoring and worked examples (#4) |
 | [conditions.md](conditions.md) | The good / fair / poor walk verdict: thresholds, combination rule and where it is used (#21) |
 | [actuator-rules.md](actuator-rules.md) | How the walk conditions drive the LED and the buzzer (#22) |
+| [openapi.json](openapi.json) | The OpenAPI document of the whole API, exported from the code (#43). Read it rendered at `/docs` when the API runs |
 | [api-contract.md](api-contract.md) | HTTP contract of the game endpoints shared by the API and the web UI: sessions, guesses, leaderboard, spots, errors (#27, #28, #34) |
 | [external-data.md](external-data.md) | Third-party data sources and how to call them (#30) |
 | [product-backlog.md](product-backlog.md) | Vision, personas, user stories, MoSCoW cut line and sprint plan (#3) |

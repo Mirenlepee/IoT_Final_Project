@@ -12,6 +12,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.errors import READINGS_UNAVAILABLE, ErrorResponse
 from app.readings_store import SENSORS, UNITS, WINDOWS, LatestValue
 from conditions import classify
 from storage import to_iso
@@ -25,6 +26,7 @@ MAX_LIMIT = 1000
 STATION_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 
 TS_EXAMPLE = "2026-11-17T09:15:00.000Z"
+STATION_DESCRIPTION = "Station id (tag `device` in InfluxDB). Default: the API's STATION_ID"
 
 
 # --- Response models (with OpenAPI examples) ------------------------------------------------
@@ -146,10 +148,13 @@ def _latest(request: Request, station: str) -> tuple[dict[str, LatestValue], dic
 # --- Endpoints ------------------------------------------------------------------------------------------
 
 
-@router.get("/latest", response_model=LatestReadings, summary="Latest value of each sensor")
+@router.get("/latest", response_model=LatestReadings, summary="Latest value of each sensor",
+            responses={404: {"model": ErrorResponse,
+                             "description": "`not_found`: the station sent nothing in the last READINGS_LATEST_WINDOW_H hours"},
+                       **READINGS_UNAVAILABLE})
 def latest(
     request: Request,
-    station: Annotated[str | None, Query(pattern=STATION_PATTERN, description="Station id (default: STATION_ID)")] = None,
+    station: Annotated[str | None, Query(pattern=STATION_PATTERN, description=STATION_DESCRIPTION)] = None,
 ) -> LatestReadings:
     """The newest value of each sensor within the last READINGS_LATEST_WINDOW_H hours.
     404 `not_found` when the station sent nothing in that window; 503
@@ -169,7 +174,11 @@ def latest(
     )
 
 
-@router.get("", response_model=History, response_model_by_alias=True, summary="History of the readings")
+@router.get("", response_model=History, response_model_by_alias=True, summary="History of the readings",
+            responses={422: {"model": ErrorResponse,
+                             "description": "`validation_error`: `from` is not before `to`, the range is longer "
+                                            "than 31 days, or a parameter is not valid"},
+                       **READINGS_UNAVAILABLE})
 def history(
     request: Request,
     from_: Annotated[datetime | None, Query(alias="from", description="Start (inclusive), ISO 8601. Default: 24 h before `to`")] = None,
@@ -178,7 +187,7 @@ def history(
     every: Annotated[Literal[WINDOWS] | None, Query(description="Average over windows of this size")] = None,  # type: ignore[valid-type]
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT, description="Points per page")] = 500,
     after: Annotated[datetime | None, Query(description="Cursor: only points after this time (use `next`)")] = None,
-    station: Annotated[str | None, Query(pattern=STATION_PATTERN)] = None,
+    station: Annotated[str | None, Query(pattern=STATION_PATTERN, description=STATION_DESCRIPTION)] = None,
 ) -> History:
     """Points in `[from, to)`, oldest first. Times without a zone are UTC.
     The range is at most 31 days; pages hold at most 1000 points and `next`
@@ -212,10 +221,11 @@ def history(
     )
 
 
-@conditions_router.get("/conditions", response_model=Conditions, summary="Walk conditions now")
+@conditions_router.get("/conditions", response_model=Conditions, summary="Walk conditions now",
+                       responses=READINGS_UNAVAILABLE)
 def conditions(
     request: Request,
-    station: Annotated[str | None, Query(pattern=STATION_PATTERN)] = None,
+    station: Annotated[str | None, Query(pattern=STATION_PATTERN, description=STATION_DESCRIPTION)] = None,
 ) -> Conditions:
     """Good / fair / poor verdict for a walk (docs/conditions.md) from the latest
     readings. Stale values are not used: they are listed in `missing`."""

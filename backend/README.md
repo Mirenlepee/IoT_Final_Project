@@ -24,8 +24,10 @@ uvicorn app.main:app --reload --no-access-log  # http://127.0.0.1:8000
 ```
 
 - **Interactive docs:** <http://127.0.0.1:8000/docs> (Swagger UI). Raw
-  OpenAPI: `/openapi.json`. Export it to a file without starting a server:
-  `python -m app.export_openapi openapi.json`.
+  OpenAPI: `/openapi.json`. The committed copy is
+  [`docs/openapi.json`](../docs/openapi.json) (#43). After changing an endpoint,
+  regenerate it without starting a server and commit the result (a test fails
+  if you forget): `python -m app.export_openapi ../docs/openapi.json`.
 - **Web UI (#28):** <http://127.0.0.1:8000/>, served by the API itself from
   `frontend/` (set `FRONTEND_DIR=` empty to disable it).
 - **Health:** <http://127.0.0.1:8000/health>. `ok`, or `degraded` when
@@ -171,7 +173,6 @@ Search the code for `DEPENDENCY(#` to find each hook point.
 |-------|-----------------|------------|
 | **#37** External data | `/api/conditions` does not use air quality or UV yet | `app/routers/readings.py` → `conditions()` |
 | **#40** systemd | Starting the API at boot on the Pi | A unit running the uvicorn command above |
-| **#43** API docs | Committed copy of the OpenAPI document, kept up to date in CI | `app/export_openapi.py` |
 
 ## Game logic
 

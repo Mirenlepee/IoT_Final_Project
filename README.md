@@ -376,9 +376,10 @@ hardware, network or database.
 ## REST API
 
 The API documents itself: with it running, open `/docs` (Swagger UI) or
-`/redoc`, and `/openapi.json` has the machine-readable description. The hand
-written contract between the API and the UI is
-[`docs/api-contract.md`](docs/api-contract.md).
+`/redoc`, and `/openapi.json` has the machine-readable description. A copy of
+that OpenAPI document is committed as [`docs/openapi.json`](docs/openapi.json)
+(a test fails if it is out of date). The hand written contract between the API
+and the UI is [`docs/api-contract.md`](docs/api-contract.md).
 
 | Endpoint | Returns |
 |----------|---------|

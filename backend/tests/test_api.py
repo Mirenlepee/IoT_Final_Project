@@ -2,6 +2,7 @@
 
 import json
 import logging
+from pathlib import Path
 
 import pytest
 from fastapi import APIRouter
@@ -226,6 +227,49 @@ def test_docs_and_openapi_are_served(client):
 def test_openapi_can_be_exported_without_a_server():
     spec = json.loads(openapi_json())
     assert "/health" in spec["paths"]
+
+
+def test_committed_openapi_document_is_up_to_date():
+    """docs/openapi.json (#43) is what the grader and the wiki read: it must be the
+    document the code generates today."""
+    committed = Path(__file__).resolve().parents[2] / "docs" / "openapi.json"
+    assert committed.read_text(encoding="utf-8") == openapi_json(), (
+        "docs/openapi.json is out of date. From backend/ run: "
+        "python -m app.export_openapi ../docs/openapi.json"
+    )
+
+
+def test_every_endpoint_is_fully_documented():
+    """Summary, description, every parameter described, an example of the answer and the
+    shared error format. An endpoint added without them fails here."""
+    spec = json.loads(openapi_json())
+    schemas = spec["components"]["schemas"]
+    missing = []
+    for path, operations in spec["paths"].items():
+        for method, op in operations.items():
+            where = f"{method.upper()} {path}"
+            for field in ("summary", "description"):
+                if not op.get(field):
+                    missing.append(f"{where}: no {field}")
+            for parameter in op.get("parameters", []):
+                if not parameter.get("description"):
+                    missing.append(f"{where}: parameter `{parameter['name']}` has no description")
+            for status, response in op["responses"].items():
+                content = response.get("content", {}).get("application/json")
+                if status.startswith("2") and content:
+                    schema = content["schema"]
+                    schema = schemas[schema["$ref"].rsplit("/", 1)[-1]] if "$ref" in schema else schema
+                    if not (schema.get("examples") or content.get("example") or content.get("examples")):
+                        missing.append(f"{where}: the {status} answer has no example")
+            if "default" not in op["responses"]:
+                missing.append(f"{where}: no error format")
+    assert not missing, "\n".join(missing)
+
+
+def test_endpoints_that_read_influxdb_document_the_503():
+    spec = json.loads(openapi_json())
+    for path in ("/api/readings/latest", "/api/readings", "/api/conditions", "/api/reports/daily"):
+        assert "503" in spec["paths"][path]["get"]["responses"], path
 
 
 # --- Configuration ---------------------------------------------------------------------------------------------
